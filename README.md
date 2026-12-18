@@ -42,25 +42,48 @@ Podstawowa struktura repo i pliki konfiguracyjne. Kolejne etapy dodadzą skrypty
 ## Wymagania (darmowe)
 - Windows 10/11
 - Python 3.11+ (zalecane)
-- FFmpeg (zainstalowany lokalnie i dostępny w `PATH`)
+- FFmpeg (osobna binarka, zainstalowana lokalnie i dostępna w `PATH`) — to nie to samo co pakiet `ffmpeg-python` z `requirements.txt` (to tylko wrapper Pythona)
 - (opcjonalnie) yt-dlp do pobierania **tylko dozwolonych** materiałów
+- Przy pierwszym uruchomieniu `faster-whisper` pobierze model automatycznie (darmowy) — potrzebne jednorazowe połączenie z internetem i miejsce na dysku
 
-## Szybki start (Windows / PowerShell)
+### Instalacja FFmpeg (Windows) i dodanie do PATH
+1. Pobierz darmowy build FFmpeg dla Windows (np. wydanie „essentials”).
+2. Rozpakuj archiwum, np. do `C:\ffmpeg`.
+3. Dodaj folder `bin` do zmiennej środowiskowej `PATH` (np. `C:\ffmpeg\bin`):
+   - `Start` → wpisz „Zmienne środowiskowe” → „Edytuj zmienne środowiskowe systemu” → „Zmienne środowiskowe” → w sekcji `Path` dodaj `C:\ffmpeg\bin`.
+4. Otwórz **nowe** okno terminala i sprawdź:
+   ```powershell
+   ffmpeg -version
+   ```
+
+## Szybki start (Windows / PowerShell / CMD)
 > Etap 0 nie uruchamia jeszcze pipeline. Poniżej przygotowanie środowiska.
 
 1. Sklonuj repo i wejdź do folderu.
 2. Utwórz środowisko:
    ```powershell
    py -3.11 -m venv .venv
-   .\.venv\Scripts\Activate.ps1
+   ```
+3. Aktywuj środowisko (wybierz jedną opcję):
+   - **PowerShell (zalecane, z obejściem ExecutionPolicy tylko dla tej sesji):**
+     ```powershell
+     Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+     .\.venv\Scripts\Activate.ps1
+     ```
+   - **CMD (alternatywa):**
+     ```bat
+     .\.venv\Scripts\activate.bat
+     ```
+4. Zainstaluj zależności:
+   ```powershell
    python -m pip install --upgrade pip
    pip install -r requirements.txt
    ```
-3. Skopiuj konfigurację:
+5. Skopiuj konfigurację:
    ```powershell
    Copy-Item config.example.yaml config.yaml
    ```
-4. Uzupełnij `config.yaml` (ścieżki, styl napisów, foldery).
+6. Uzupełnij `config.yaml` (ścieżki, styl napisów, foldery).
 
 ## Plan pipeline (kolejne etapy)
 1. **Ingest** – import lokalnego pliku lub pobranie dozwolonego źródła.

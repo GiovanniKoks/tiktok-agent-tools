@@ -1,7 +1,7 @@
 # Kopia robocza: skopiuj ten plik jako config.yaml i dostosuj.
 project:
   name: "tiktok-agent-tools"
-  language: "pl"            # pl / en
+  language: "pl"            # język projektu (domyślnie: polski)
   timezone: "Europe/Warsaw"
 
 paths:
@@ -19,6 +19,7 @@ source:
 
 transcription:
   enabled: true
+  language: "pl"            # język transkrypcji: polski ("pl")
   model: "small"            # small = szybciej na CPU, medium = dokładniej
   device: "cpu"
   compute_type: "int8"      # dobre dla CPU
@@ -27,7 +28,7 @@ transcription:
 highlights:
   target_clips_per_day: 3
   min_seconds: 20
-  max_seconds: 45
+  max_seconds: 45           # długość gotowego klipu (sekundy)
   prefer_keywords: ["jak", "dlaczego", "sekret", "błąd", "najważniejsze"]
 
 render:
@@ -40,7 +41,7 @@ render:
   audio_loudness_lufs: -16
   background: "blur"        # blur | black
   add_subtitles: true
-  subtitle_font: "Arial"
+  subtitle_font: "Arial"    # czcionka dostępna w Windows
   subtitle_font_size: 54
   subtitle_margin_v: 180
   watermark: false          # musi pozostać false
@@ -57,4 +58,4 @@ publishing:
 qa:
   require_rights_check: true
   require_manual_review: true
-  min_hook_seconds: 3
+  min_hook_seconds: 3       # hook = pierwsze sekundy klipu (nie długość całego klipu)

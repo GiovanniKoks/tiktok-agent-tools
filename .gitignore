@@ -28,9 +28,6 @@ output/
 *.mkv
 *.wav
 *.mp3
-*.srt
-*.ass
-*.jsonl
 
 # Logs / temp
 *.log

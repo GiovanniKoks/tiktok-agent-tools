@@ -1,7 +1,10 @@
 # Etap 0: minimalne zależności (darmowe, CPU/Windows)
 # Kolejne etapy mogą dopinać konkretne wersje po testach.
+#
+# Uwaga: ffmpeg-python to wrapper Pythona do FFmpeg.
+# NIE instaluje binarki FFmpeg — FFmpeg trzeba zainstalować osobno i dodać do PATH.
 
 PyYAML>=6.0.1
 faster-whisper>=1.0.0
 yt-dlp>=2024.8.6
-ffmpeg-python>=0.2.0
+ffmpeg-python>=0.2.0  # wrapper Python; wymaga osobno zainstalowanego FFmpeg w PATH
