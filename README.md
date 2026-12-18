@@ -16,8 +16,10 @@ Zestaw darmowych narzędzi (Windows, CPU) do przygotowywania krótkich filmów T
 - **Brak płatnych abonamentów/usług**.
 - Tylko materiały, do których masz prawa lub wyraźną zgodę.
 
-## Etap 0 (ta wersja)
-Podstawowa struktura repo i pliki konfiguracyjne. Kolejne etapy dodadzą skrypty pipeline.
+## Etap 1 (ta wersja)
+Działa import lokalnych plików `.mp4`, `.mov`, `.mkv`, automatyczne wykrywanie języka (lub ręczne ustawienie), transkrypcja przez `faster-whisper` na CPU (`int8`), zapis plików `SRT`/`JSON` oraz propozycje ciekawych fragmentów z konfigurowalną długością klipów.
+
+Szczegóły uruchomienia: [`docs/ETAP1_WINDOWS.md`](docs/ETAP1_WINDOWS.md).
 
 ## Struktura (plan)
 ```text
@@ -28,14 +30,19 @@ Podstawowa struktura repo i pliki konfiguracyjne. Kolejne etapy dodadzą skrypty
 ├─ .gitignore
 ├─ docs/                 # workflow, checklista prawna, raporty
 ├─ scripts/              # entrypointy (PowerShell/Python)
+│  ├─ transcribe_local.py
+│  ├─ run_pipeline.ps1
+│  └─ run_pipeline.bat
 ├─ src/
 │  └─ tiktok_agent_tools/
-│     ├─ ingest/         # import/pobranie dozwolonych materiałów
+│     ├─ config.py
+│     ├─ ingest/         # import lokalnych materiałów
 │     ├─ transcribe/     # transkrypcja i napisy (SRT/JSON)
-│     ├─ highlights/     # wybór fragmentów
-│     ├─ render/         # render 9:16 + napisy (FFmpeg)
-│     ├─ metadata/       # opis, hashtagi, hook
-│     └─ qa/              # kontrola jakości
+│     ├─ highlights/     # wybór fragmentów (Etap 1: propozycje)
+│     ├─ render/         # render 9:16 + napisy (Etap 3)
+│     ├─ metadata/       # opis, hashtagi, hook (Etap 4)
+│     └─ qa/              # kontrola jakości (Etap 5)
+├─ tests/                # testy modułów Etapu 1
 ├─ templates/            # szablony opisów/hashtagów
 └─ work/                 # pliki robocze (ignorowane)
 ```
@@ -58,7 +65,7 @@ Podstawowa struktura repo i pliki konfiguracyjne. Kolejne etapy dodadzą skrypty
    ```
 
 ## Szybki start (Windows / PowerShell / CMD)
-> Etap 0 nie uruchamia jeszcze pipeline. Poniżej przygotowanie środowiska.
+> Etap 1 wymaga zależności z `requirements.txt`.
 
 1. Sklonuj repo i wejdź do folderu.
 2. Utwórz środowisko:
@@ -84,7 +91,10 @@ Podstawowa struktura repo i pliki konfiguracyjne. Kolejne etapy dodadzą skrypty
    ```powershell
    Copy-Item config.example.yaml config.yaml
    ```
-6. Uzupełnij `config.yaml` (ścieżki, język/auto-detect, styl napisów, foldery, kampania).
+6. Uruchom pipeline:
+   ```powershell
+   .\scripts\run_pipeline.ps1 -Input "C:\Videos\prezentacja.mp4"
+   ```
 
 ## Język (auto-detect + ręczne ustawienie)
 - **Jedyne źródło ustawień języka:** sekcja `language` w `config.yaml`.
@@ -94,12 +104,10 @@ Podstawowa struktura repo i pliki konfiguracyjne. Kolejne etapy dodadzą skrypty
 - System obsługuje kampanie z różnych platform (np. Whop i inne) i nie jest ograniczony do jednego języka ani kraju.
 
 ## Plan pipeline (kolejne etapy)
-1. **Ingest** – import lokalnego pliku lub pobranie dozwolonego źródła.
-2. **Transcribe** – transkrypcja lokalnie (CPU) do SRT/JSON.
-3. **Highlights** – wybór 2–3 fragmentów o największym potencjale.
-4. **Render** – eksport pionowy 1080x1920, napisy, normalizacja audio.
-5. **Metadata** – opis, hashtagi, hook, raport paczki.
-6. **QA** – kontrola techniczna i checklista przed publikacją.
+1. **[x] Ingest + Transcribe** – import `.mp4/.mov/.mkv`, transkrypcja CPU do SRT/JSON, propozycje fragmentów.
+2. [ ] **Render** – eksport pionowy 1080x1920, napisy, normalizacja audio.
+3. [ ] **Metadata** – opis, hashtagi, hook, raport paczki.
+4. [ ] **QA** – kontrola techniczna i checklista przed publikacją.
 
 ## Zasady legalności i jakości (obowiązkowe)
 - Używaj wyłącznie materiałów: własnych, na licencji pozwalającej na reuse, lub z pisemną/wyraźną zgodą.
@@ -110,8 +118,7 @@ Podstawowa struktura repo i pliki konfiguracyjne. Kolejne etapy dodadzą skrypty
 
 ## Status
 - [x] Etap 0: struktura + pliki bazowe
-- [ ] Etap 1: ingest + transkrypcja
-- [ ] Etap 2: wybór fragmentów
-- [ ] Etap 3: render 9:16
-- [ ] Etap 4: metadane
-- [ ] Etap 5: QA i raportowanie
+- [x] Etap 1: import + transkrypcja + propozycje fragmentów
+- [ ] Etap 2: rendery 9:16 (ujęte w planie jako Render)
+- [ ] Etap 3: metadane
+- [ ] Etap 4: QA i raportowanie
