@@ -7,6 +7,7 @@ Zestaw darmowych narzędzi (Windows, CPU) do przygotowywania krótkich filmów T
 - Wybór ciekawych fragmentów (hook w pierwszych 1–3 s).
 - Montaż pionowy 9:16 z napisami.
 - Przygotowanie paczki publikacyjnej (wideo + opis + hashtagi + raport).
+- Obsługa kampanii z różnych platform (np. Whop i inne) — bez ograniczenia do jednego kraju/języka.
 
 ## Priorytety projektu
 - **Windows + CPU** (bez wymagania GPU).
@@ -83,7 +84,13 @@ Podstawowa struktura repo i pliki konfiguracyjne. Kolejne etapy dodadzą skrypty
    ```powershell
    Copy-Item config.example.yaml config.yaml
    ```
-6. Uzupełnij `config.yaml` (ścieżki, styl napisów, foldery).
+6. Uzupełnij `config.yaml` (ścieżki, język/auto-detect, styl napisów, foldery, kampania).
+
+## Język (auto-detect + ręczne ustawienie)
+- **Domyślnie:** `auto` — język jest wykrywany automatycznie na podstawie materiału i wymagań konkretnej kampanii.
+- **Ręcznie:** można wymusić kod języka (np. `en`, `pl`, `es`, `de`) w `config.yaml`.
+- Dotyczy: transkrypcji, napisów, opisów/metadanych i tekstów w filmie.
+- System nie jest ograniczony do jednego języka ani kraju.
 
 ## Plan pipeline (kolejne etapy)
 1. **Ingest** – import lokalnego pliku lub pobranie dozwolonego źródła.

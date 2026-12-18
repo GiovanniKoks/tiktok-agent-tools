@@ -1,8 +1,17 @@
 # Kopia robocza: skopiuj ten plik jako config.yaml i dostosuj.
 project:
   name: "tiktok-agent-tools"
-  language: "pl"            # język projektu (domyślnie: polski)
-  timezone: "Europe/Warsaw"
+  timezone: "UTC"            # ustaw strefę czasową kampanii/konta (np. "Europe/Warsaw", "America/New_York")
+
+campaign:
+  name: ""                   # nazwa/ID kampanii (np. Whop lub inna platforma)
+  platform: ""               # np. "whop", "tiktok", "other"
+  notes: ""                  # wymagania kampanii (grupa docelowa, ton, CTA)
+
+language:
+  mode: "auto"               # auto = wykryj automatycznie na podstawie materiału i wymagań kampanii
+  manual_code: ""            # gdy mode: "manual", podaj kod języka (np. "en", "pl", "es", "de")
+  apply_to: ["transcription", "subtitles", "metadata", "video_text"]
 
 paths:
   input_dir: "./work/input"
@@ -19,7 +28,7 @@ source:
 
 transcription:
   enabled: true
-  language: "pl"            # język transkrypcji: polski ("pl")
+  language: "auto"           # auto-detect z materiału; lub kod języka (np. "en", "pl"); "manual_code" z sekcji language ma priorytet gdy mode=manual
   model: "small"            # small = szybciej na CPU, medium = dokładniej
   device: "cpu"
   compute_type: "int8"      # dobre dla CPU
@@ -29,7 +38,7 @@ highlights:
   target_clips_per_day: 3
   min_seconds: 20
   max_seconds: 45           # długość gotowego klipu (sekundy)
-  prefer_keywords: ["jak", "dlaczego", "sekret", "błąd", "najważniejsze"]
+  prefer_keywords: []        # opcjonalne słowa-klucze hooków dopasowane do języka kampanii
 
 render:
   width: 1080
@@ -41,15 +50,17 @@ render:
   audio_loudness_lufs: -16
   background: "blur"        # blur | black
   add_subtitles: true
-  subtitle_font: "Arial"    # czcionka dostępna w Windows
+  subtitle_language: "auto"  # auto = zgodny z transkrypcją/materiałem; lub kod języka
+  subtitle_font: "Arial"    # czcionka dostępna w Windows (upewnij się, że obsługuje znaki języka)
   subtitle_font_size: 54
   subtitle_margin_v: 180
   watermark: false          # musi pozostać false
 
 metadata:
+  language: "auto"           # auto = dopasuj do materiału i wymagań kampanii; lub kod języka
   generate_hashtags: true
   max_hashtags: 5
-  default_cta: "Zostaw follow po więcej."
+  default_cta: ""            # CTA dopasowane do kampanii/języka (opcjonalne)
 
 publishing:
   mode: "draft_only"        # draft_only | manual_upload
