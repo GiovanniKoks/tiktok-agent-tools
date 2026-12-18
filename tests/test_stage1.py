@@ -1,3 +1,4 @@
+successfully downloaded text file (SHA: 56fdc80bb7bbc5abf18af94fde81c77557e07999)
 from __future__ import annotations
 
 import unittest
@@ -45,6 +46,60 @@ class IngestTests(unittest.TestCase):
             items = import_videos(inp, work_dir=root / "work", copy_files=True)
             self.assertEqual([i.extension for i in items], [".mp4", ".mov", ".mkv"])
             self.assertTrue(all(Path(i.imported_path).exists() for i in items))
+
+    def test_reimport_same_file_does_not_create_second_copy(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            src = root / "in" / "clip.mp4"
+            src.parent.mkdir(parents=True)
+            src.write_bytes(b"same-content")
+            work = root / "work"
+
+            first = import_videos(src, work_dir=work, copy_files=True)
+            second = import_videos(src, work_dir=work, copy_files=True)
+
+            self.assertEqual(len(first), 1)
+            self.assertEqual(len(second), 1)
+            self.assertEqual(first[0].imported_path, second[0].imported_path)
+            self.assertEqual(first[0].sha256, second[0].sha256)
+            self.assertEqual(second[0].duplicate_of, str(src.resolve()))
+            imported = list((work / "input_imported").glob("*.mp4"))
+            self.assertEqual(len(imported), 1)
+
+    def test_two_different_files_same_name_get_distinct_copies(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            inp = root / "in"
+            (inp / "a").mkdir(parents=True)
+            (inp / "b").mkdir()
+            (inp / "a" / "clip.mp4").write_bytes(b"content-A")
+            (inp / "b" / "clip.mp4").write_bytes(b"content-B")
+
+            items = import_videos(inp, work_dir=root / "work", copy_files=True)
+
+            names = sorted(Path(i.imported_path).name for i in items)
+            self.assertEqual(names, ["clip.mp4", "clip_1.mp4"])
+            self.assertEqual(len({i.sha256 for i in items}), 2)
+            self.assertNotEqual(
+                Path(items[0].imported_path).read_bytes(),
+                Path(items[1].imported_path).read_bytes(),
+            )
+
+    def test_identical_content_different_folders_reuses_one_copy(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            inp = root / "in"
+            (inp / "a").mkdir(parents=True)
+            (inp / "b").mkdir()
+            (inp / "a" / "first.mp4").write_bytes(b"identical")
+            (inp / "b" / "second.mp4").write_bytes(b"identical")
+
+            items = import_videos(inp, work_dir=root / "work", copy_files=True)
+
+            self.assertEqual(len(items), 1)
+            imported = list((root / "work" / "input_imported").glob("*.mp4"))
+            self.assertEqual(len(imported), 1)
+            self.assertEqual(Path(items[0].imported_path).read_bytes(), b"identical")
 
     def test_unsupported_file(self):
         with tempfile.TemporaryDirectory() as td:
