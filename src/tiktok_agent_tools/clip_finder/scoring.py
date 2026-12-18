@@ -27,6 +27,10 @@ STORY_WORDS = {"then", "after", "when", "yesterday", "last", "first", "potem", "
 ABSOLUTE_WORDS = {"never", "always", "everyone", "nobody", "worst", "best", "wrong", "stop", "nigdy", "zawsze", "wszyscy", "nikt", "najgorszy", "najlepszy", "źle", "nunca", "siempre", "nie", "immer"}
 EMOTION_WORDS = {"amazing", "incredible", "shocking", "love", "hate", "unbelievable", "niesamowite", "szokujące", "kocham", "nienawidzę", "increíble", "choquant"}
 HUMOR_WORDS = {"funny", "joke", "hilarious", "śmieszne", "żart", "divertido", "lustig"}
+THOUGHT_STARTERS = {
+    "so", "and", "but", "well", "okay", "ok", "yes", "no", "wait", "then",
+    "więc", "ale", "no", "tak", "nie", "czekaj", "wtedy", "później",
+}
 
 
 def normalize_text(text: str) -> str:
@@ -51,6 +55,16 @@ def _short_hook(text: str, limit: int = 180) -> str:
 
 def _ends_sentence(text: str) -> bool:
     return bool(_SENTENCE_END_RE.search(text.strip()))
+
+
+def _starts_new_thought(text: str) -> bool:
+    clean = normalize_text(text)
+    if not clean:
+        return False
+    if clean[0].isupper() or clean[0].isdigit():
+        return True
+    first_words = words(clean)
+    return bool(first_words and first_words[0] in THOUGHT_STARTERS)
 
 
 def build_utterances(segments: list[Segment], settings: FinderSettings) -> list[Utterance]:
@@ -92,7 +106,9 @@ def build_windows(utterances: list[Utterance], settings: FinderSettings) -> list
 
         def add_window() -> None:
             duration = end - start
-            if duration < settings.min_seconds or (start, end) in seen:
+            if duration < settings.min_seconds or duration > settings.max_seconds:
+                return
+            if (start, end) in seen:
                 return
             seen.add((start, end))
             text = normalize_text(" ".join(p.text for p in parts))
@@ -122,14 +138,6 @@ def text_similarity(a: str, b: str) -> float:
     return SequenceMatcher(None, normalize_text(a).lower(), normalize_text(b).lower()).ratio()
 
 
-def _overlap_ratio(a: ClipWindowLike, b: ClipWindowLike) -> float:
-    inter = max(0.0, min(a.end, b.end) - max(a.start, b.start))
-    return inter / max(min(a.duration, b.duration), 0.1)
-
-
-ClipWindowLike = CandidateWindow  # alias for readability in type hints
-
-
 def _clamped_level(value: float) -> float:
     if value > 1.0:
         return max(0.0, min(1.0, (value + 60.0) / 60.0))
@@ -137,6 +145,8 @@ def _clamped_level(value: float) -> float:
 
 
 class ClipScorer(Protocol):
+    """Contract for the current heuristic and a future local AI model."""
+
     def score(
         self,
         window: CandidateWindow,
@@ -150,7 +160,8 @@ class HeuristicScorer:
     """Default CPU scorer.
 
     Uses transcript structure, punctuation, multilingual signal words and optional
-    audio cues. It is deterministic and replaceable by a local AI model later.
+    audio cues. All signals are heuristics; this module does not inspect faces,
+    mimic or claim emotion recognition from images.
     """
 
     def score(
@@ -168,7 +179,6 @@ class HeuristicScorer:
                 contributions.append(ScoreContribution(name=name, value=round(value, 4), reason=reason))
 
         text = window.text
-        lower = text.lower()
         hook_lower = window.hook.lower()
         all_words = words(text)
         hook_words = words(window.hook)
@@ -176,16 +186,28 @@ class HeuristicScorer:
         duration = max(window.duration, 0.1)
         density = word_count / duration
 
-        add("full_sentences", 1.2, "pełne zdania na granicach klipu")
+        first = window.utterances[0] if window.utterances else None
+        last = window.utterances[-1] if window.utterances else None
+        starts_clean = bool(first and _starts_new_thought(first.text))
+        ends_clean = bool(last and _ends_sentence(last.text))
+        if starts_clean and ends_clean:
+            add("clean_boundaries", 1.2, "początek i koniec na naturalnych granicach wypowiedzi")
+        elif ends_clean:
+            add("clean_end", 0.6, "koniec na granicy zdania")
+        elif not ends_clean:
+            add("boundary_penalty", -0.8, "fragment kończy się w połowie zdania")
+        if first and not starts_clean:
+            add("start_penalty", -0.4, "początek może być ciągiem poprzedniego zdania")
+
         if density >= 1.0:
             add("speech_density", min(1.2, density / 3.0), "większa gęstość wypowiedzi")
 
         question = "?" in hook_lower or any(w in QUESTION_WORDS for w in hook_words[:12])
         punctuation_energy = text.count("!") + text.count("?")
         if question:
-            add("hook_question", 1.6, "pytanie na starcie")
+            add("hook_question", 1.6, "pytanie na starcie (heurystyka)")
         if punctuation_energy:
-            add("punctuation_energy", min(1.0, punctuation_energy * 0.2), "wyraźna emocja w interpunkcji")
+            add("punctuation_energy", min(1.0, punctuation_energy * 0.2), "heurystyczna emocja w interpunkcji")
 
         contrast = sum(1 for w in all_words if w in CONTRAST_WORDS)
         story = sum(1 for w in all_words if w in STORY_WORDS)
@@ -196,7 +218,7 @@ class HeuristicScorer:
 
         hook_score = 1.6 if question else 0.0
         hook_score += 0.7 if len(hook_words) <= 14 else 0.0
-        hook_score += 0.4 if window.utterances and window.utterances[0].duration <= settings.hook_seconds else 0.0
+        hook_score += 0.4 if first and first.duration <= settings.hook_seconds else 0.0
 
         humor_score = 1.8 if humor else 0.0
         humor_score += 0.8 if punctuation_energy >= 2 else 0.0
@@ -225,15 +247,12 @@ class HeuristicScorer:
             "story": story_score,
             "controversy": controversy_score,
         }
-        category = max(categories, key=categories.get)
+        category = max(categories, key=lambda key: categories[key])
         category_value = categories[category]
         if category_value <= 0:
             category = "story"
-        add("category_" + category, category_value, "dominujący sygnał: " + category)
+        add("category_" + category, category_value, "dominujący heurystyczny sygnał: " + category)
 
-        silence_ratio = 0.0
-        peak_count = 0
-        dynamic = 0.0
         if audio.available:
             overlap = 0.0
             for silence in audio.silences:
@@ -243,10 +262,10 @@ class HeuristicScorer:
             if levels:
                 peak_count = sum(1 for level in levels if level >= 0.75)
                 dynamic = max(levels) - min(levels)
-            if peak_count:
-                add("volume_peak", min(1.2, 0.4 * peak_count), "skok głośności")
-            if dynamic >= 0.25:
-                add("volume_dynamic", 0.6, "zmiana dynamiki dźwięku")
+                if peak_count:
+                    add("volume_peak", min(1.2, 0.4 * peak_count), "skok głośności")
+                if dynamic >= 0.25:
+                    add("volume_dynamic", 0.6, "zmiana dynamiki dźwięku")
             if silence_ratio > 0.25:
                 add("silence_penalty", -min(1.5, silence_ratio * 2.0), "długa cisza obniża ocenę")
 
@@ -258,5 +277,11 @@ class HeuristicScorer:
         score = 2.0 + sum(c.value for c in contributions)
         score = max(0.0, min(10.0, score))
         reasons = [c.reason for c in sorted(contributions, key=lambda c: c.value, reverse=True) if c.value > 0]
-        reason = "; ".join(reasons[:4]) if reasons else "spójny fragment bez wyraźnego hooka"
-        return ScoreResult(score=score, category=category, reason=reason, reasons=reasons, contributions=contributions)
+        reason = "; ".join(reasons[:4]) if reasons else "spójny fragment bez wyraźnego heurystycznego hooka"
+        return ScoreResult(
+            score=score,
+            category=category,
+            reason=reason,
+            reasons=reasons,
+            contributions=contributions,
+        )

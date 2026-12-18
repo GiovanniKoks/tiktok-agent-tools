@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from typing import Any
 
 
@@ -67,6 +67,7 @@ class ScoreContribution:
 class ScoreResult:
     score: float
     category: str
+    reason: str
     reasons: list[str]
     contributions: list[ScoreContribution]
 
@@ -90,10 +91,18 @@ class ClipCandidate:
     audio_signals_used: bool = False
 
     def to_dict(self) -> dict[str, Any]:
-        data = asdict(self)
-        for key in ("start", "end", "duration", "score"):
-            data[key] = round(float(data[key]), 3)
-        return data
+        """Public JSON row: exactly the Etap 2 contract fields."""
+        return {
+            "start": round(float(self.start), 3),
+            "end": round(float(self.end), 3),
+            "duration": round(float(self.duration), 3),
+            "score": round(float(self.score), 3),
+            "category": self.category,
+            "hook": self.hook,
+            "reason": self.reason,
+            "transcript": self.transcript,
+            "language": self.language,
+        }
 
 
 @dataclass

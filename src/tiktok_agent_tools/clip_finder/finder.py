@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 from ..transcribe.whisper import Segment
-from .models import AudioSignals, ClipCandidate, FinderSettings, ScoreResult
-from .scoring import HeuristicScorer, build_utterances, build_windows, text_similarity
+from .models import AudioSignals, ClipCandidate, FinderSettings
+from .scoring import ClipScorer, HeuristicScorer, build_utterances, build_windows, text_similarity
 
 
 def _overlaps(a: ClipCandidate, b: ClipCandidate, ratio: float) -> bool:
@@ -11,15 +11,15 @@ def _overlaps(a: ClipCandidate, b: ClipCandidate, ratio: float) -> bool:
 
 
 class ClipFinder:
-    """Finds short clip candidates from a timestamped transcript.
+    """Find short clip candidates from a timestamped transcript.
 
-    The scorer is replaceable. A future local AI model can implement the same
-    score(window, language, audio, settings) contract as HeuristicScorer.
+    The scorer is replaceable. A future local AI model can implement the
+    ``ClipScorer.score`` contract used here instead of ``HeuristicScorer``.
     """
 
-    def __init__(self, settings: FinderSettings | None = None, scorer: object | None = None) -> None:
+    def __init__(self, settings: FinderSettings | None = None, scorer: ClipScorer | None = None) -> None:
         self.settings = settings or FinderSettings()
-        self.scorer = scorer or HeuristicScorer()
+        self.scorer: ClipScorer = scorer or HeuristicScorer()
 
     def find(
         self,
@@ -35,7 +35,7 @@ class ClipFinder:
 
         scored: list[ClipCandidate] = []
         for window in build_windows(utterances, self.settings):
-            result: ScoreResult = self.scorer.score(window, lang, audio, self.settings)
+            result = self.scorer.score(window, lang, audio, self.settings)
             scored.append(
                 ClipCandidate(
                     start=window.start,
@@ -70,6 +70,4 @@ class ClipFinder:
             if len(picked) >= self.settings.top_k:
                 break
 
-        if not picked:
-            picked = [scored[0]]
         return sorted(picked, key=lambda c: c.start)
