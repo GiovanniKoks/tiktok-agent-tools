@@ -15,6 +15,18 @@ def eprint(msg: str) -> None:
     print(msg, file=sys.stderr)
 
 
+def resolve_effective_language(
+    configured: str | None, cli_language: str | None
+) -> tuple[str | None, str]:
+    """Return language code for Whisper and the effective mode for the manifest."""
+    if cli_language is None:
+        return configured, "manual" if configured else "auto"
+    code = cli_language.strip()
+    if not code or code.lower() == "auto":
+        return None, "auto"
+    return code, "manual"
+
+
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(
         description="Etap 1: import lokalnych wideo, transkrypcja (faster-whisper CPU), SRT+JSON, propozycje fragmentow."
@@ -46,9 +58,7 @@ def main() -> int:
     output_dir = Path(args.output_dir or cfg.output_dir)
     work_dir = Path(args.work_dir or cfg.work_dir)
 
-    lang = cfg.resolved_language()
-    if args.language:
-        lang = None if args.language.lower() == "auto" else args.language.strip()
+    lang, language_mode = resolve_effective_language(cfg.resolved_language(), args.language)
 
     t = cfg.transcription
     model = args.model or str(t.get("model", "small"))
@@ -79,7 +89,7 @@ def main() -> int:
         "input": str(Path(input_path).resolve()),
         "output_dir": str(output_dir.resolve()),
         "work_dir": str(work_dir.resolve()),
-        "language_mode": ("manual" if args.language and args.language.lower() != "auto" else cfg.language_mode),
+        "language_mode": language_mode,
         "language": lang or "auto",
         "model": model,
         "device": device,

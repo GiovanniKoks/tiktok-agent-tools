@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import sys
 import unittest
 import tempfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from transcribe_local import resolve_effective_language
 
 from tiktok_agent_tools.config import load_config, ConfigError
 from tiktok_agent_tools.ingest import discover_videos, import_videos, IngestError
@@ -106,6 +110,15 @@ class IngestTests(unittest.TestCase):
             p.write_text("x", encoding="utf-8")
             with self.assertRaises(IngestError):
                 discover_videos(p)
+
+
+class CliLanguageTests(unittest.TestCase):
+    def test_effective_language_modes(self):
+        self.assertEqual(resolve_effective_language(None, None), (None, "auto"))
+        self.assertEqual(resolve_effective_language("en", None), ("en", "manual"))
+        self.assertEqual(resolve_effective_language("en", "auto"), (None, "auto"))
+        self.assertEqual(resolve_effective_language(None, "pl"), ("pl", "manual"))
+        self.assertEqual(resolve_effective_language(None, "  auto  "), (None, "auto"))
 
 
 class SrtTests(unittest.TestCase):

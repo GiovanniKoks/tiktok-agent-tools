@@ -100,7 +100,7 @@ python -m unittest discover -s tests -v
 ## 6. Częste błędy
 
 - **`Config file not found`** — skopiuj `config.example.yaml` do `config.yaml`.
-- **`Input path not found`** — zła ścieżka w `--input` lub `source.local_path`.
+- **`Input path not found`** — zła ścieżka w `--input` lub `paths.input_dir` w `config.yaml`.
 - **`Unsupported file type`** — obsługiwane są tylko `.mp4`, `.mov`, `.mkv`.
 - **`No module named faster_whisper`** — zainstaluj zależności z `requirements.txt`.
 - **`language.mode is 'manual' but language.manual_code is empty`** — ustaw kod języka lub wróć do `auto`.
