@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+.eggs/
+.venv/
+venv/
+ENV/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local config / secrets
+config.yaml
+.env
+*.local.yaml
+
+# Work and outputs
+work/
+output/
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.mp3
+
+# Logs / temp
+*.log
+.tmp/
+tmp/

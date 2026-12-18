@@ -1,0 +1,74 @@
+# Kopia robocza: skopiuj ten plik jako config.yaml i dostosuj.
+project:
+  name: "tiktok-agent-tools"
+  timezone: "UTC"            # ustaw strefę czasową kampanii/konta (np. "Europe/Warsaw", "America/New_York")
+
+campaign:
+  name: ""                   # nazwa/ID kampanii (np. Whop lub inna platforma)
+  platform: ""               # np. "whop", "tiktok", "other"
+  notes: ""                  # wymagania kampanii (grupa docelowa, ton, CTA)
+
+# Jedyne źródło ustawień języka. Domyślnie auto-detect.
+# Wymagania kampanii lub użytkownik mogą ustawić język ręcznie.
+language:
+  mode: "auto"               # auto = wykryj automatycznie na podstawie materiału i wymagań kampanii
+  manual_code: ""            # gdy mode: "manual", podaj kod języka (np. "en", "pl", "es", "de")
+  apply_to: ["transcription", "subtitles", "metadata", "video_text"]
+
+paths:
+  input_dir: "./work/input"
+  work_dir: "./work"
+  output_dir: "./output"
+  templates_dir: "./templates"
+
+source:
+  # Używaj tylko materiałów legalnych/dozwolonych.
+  mode: "local"             # local | url
+  local_path: ""            # np. C:/Videos/podcast.mp4
+  url: ""                   # URL tylko gdy masz prawo do użycia
+  require_rights_confirmation: true
+
+transcription:
+  enabled: true
+  # język: patrz sekcja language (auto lub ręczny)
+  model: "small"            # small = szybciej na CPU, medium = dokładniej
+  device: "cpu"
+  compute_type: "int8"      # dobre dla CPU
+  output_formats: ["srt", "json"]
+
+highlights:
+  target_clips_per_day: 3
+  min_seconds: 20
+  max_seconds: 45           # długość gotowego klipu (sekundy)
+  prefer_keywords: []        # opcjonalne słowa-klucze hooków dopasowane do języka kampanii
+
+render:
+  width: 1080
+  height: 1920
+  fps: 30
+  format: "mp4"
+  video_codec: "libx264"
+  audio_codec: "aac"
+  audio_loudness_lufs: -16
+  background: "blur"        # blur | black
+  add_subtitles: true
+  # język napisów: patrz sekcja language (auto lub ręczny)
+  subtitle_font: "Arial"    # czcionka dostępna w Windows (upewnij się, że obsługuje znaki języka)
+  subtitle_font_size: 54
+  subtitle_margin_v: 180
+  watermark: false          # musi pozostać false
+
+metadata:
+  # język opisów: patrz sekcja language (auto lub ręczny)
+  generate_hashtags: true
+  max_hashtags: 5
+  default_cta: ""            # CTA dopasowane do kampanii/języka (opcjonalne)
+
+publishing:
+  mode: "draft_only"        # draft_only | manual_upload
+  require_manual_approval: true
+
+qa:
+  require_rights_check: true
+  require_manual_review: true
+  min_hook_seconds: 3       # hook = pierwsze sekundy klipu (nie długość całego klipu)
