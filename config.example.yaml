@@ -1,0 +1,60 @@
+# Kopia robocza: skopiuj ten plik jako config.yaml i dostosuj.
+project:
+  name: "tiktok-agent-tools"
+  language: "pl"            # pl / en
+  timezone: "Europe/Warsaw"
+
+paths:
+  input_dir: "./work/input"
+  work_dir: "./work"
+  output_dir: "./output"
+  templates_dir: "./templates"
+
+source:
+  # Używaj tylko materiałów legalnych/dozwolonych.
+  mode: "local"             # local | url
+  local_path: ""            # np. C:/Videos/podcast.mp4
+  url: ""                   # URL tylko gdy masz prawo do użycia
+  require_rights_confirmation: true
+
+transcription:
+  enabled: true
+  model: "small"            # small = szybciej na CPU, medium = dokładniej
+  device: "cpu"
+  compute_type: "int8"      # dobre dla CPU
+  output_formats: ["srt", "json"]
+
+highlights:
+  target_clips_per_day: 3
+  min_seconds: 20
+  max_seconds: 45
+  prefer_keywords: ["jak", "dlaczego", "sekret", "błąd", "najważniejsze"]
+
+render:
+  width: 1080
+  height: 1920
+  fps: 30
+  format: "mp4"
+  video_codec: "libx264"
+  audio_codec: "aac"
+  audio_loudness_lufs: -16
+  background: "blur"        # blur | black
+  add_subtitles: true
+  subtitle_font: "Arial"
+  subtitle_font_size: 54
+  subtitle_margin_v: 180
+  watermark: false          # musi pozostać false
+
+metadata:
+  generate_hashtags: true
+  max_hashtags: 5
+  default_cta: "Zostaw follow po więcej."
+
+publishing:
+  mode: "draft_only"        # draft_only | manual_upload
+  require_manual_approval: true
+
+qa:
+  require_rights_check: true
+  require_manual_review: true
+  min_hook_seconds: 3
