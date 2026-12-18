@@ -87,10 +87,11 @@ Podstawowa struktura repo i pliki konfiguracyjne. Kolejne etapy dodadzą skrypty
 6. Uzupełnij `config.yaml` (ścieżki, język/auto-detect, styl napisów, foldery, kampania).
 
 ## Język (auto-detect + ręczne ustawienie)
-- **Domyślnie:** `auto` — język jest wykrywany automatycznie na podstawie materiału i wymagań konkretnej kampanii.
-- **Ręcznie:** można wymusić kod języka (np. `en`, `pl`, `es`, `de`) w `config.yaml`.
-- Dotyczy: transkrypcji, napisów, opisów/metadanych i tekstów w filmie.
-- System nie jest ograniczony do jednego języka ani kraju.
+- **Jedyne źródło ustawień języka:** sekcja `language` w `config.yaml`.
+- **Domyślnie:** `language.mode: auto` — język jest wykrywany automatycznie na podstawie materiału i wymagań konkretnej kampanii.
+- **Ręcznie:** użytkownik lub wymagania kampanii mogą ustawić `language.mode: manual` i podać kod w `language.manual_code` (np. `en`, `pl`, `es`, `de`).
+- **Zakres (`language.apply_to`):** transkrypcja, napisy, opisy/metadane i teksty w filmie.
+- System obsługuje kampanie z różnych platform (np. Whop i inne) i nie jest ograniczony do jednego języka ani kraju.
 
 ## Plan pipeline (kolejne etapy)
 1. **Ingest** – import lokalnego pliku lub pobranie dozwolonego źródła.

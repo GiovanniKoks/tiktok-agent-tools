@@ -8,6 +8,8 @@ campaign:
   platform: ""               # np. "whop", "tiktok", "other"
   notes: ""                  # wymagania kampanii (grupa docelowa, ton, CTA)
 
+# Jedyne źródło ustawień języka. Domyślnie auto-detect.
+# Wymagania kampanii lub użytkownik mogą ustawić język ręcznie.
 language:
   mode: "auto"               # auto = wykryj automatycznie na podstawie materiału i wymagań kampanii
   manual_code: ""            # gdy mode: "manual", podaj kod języka (np. "en", "pl", "es", "de")
@@ -28,7 +30,7 @@ source:
 
 transcription:
   enabled: true
-  language: "auto"           # auto-detect z materiału; lub kod języka (np. "en", "pl"); "manual_code" z sekcji language ma priorytet gdy mode=manual
+  # język: patrz sekcja language (auto lub ręczny)
   model: "small"            # small = szybciej na CPU, medium = dokładniej
   device: "cpu"
   compute_type: "int8"      # dobre dla CPU
@@ -50,14 +52,14 @@ render:
   audio_loudness_lufs: -16
   background: "blur"        # blur | black
   add_subtitles: true
-  subtitle_language: "auto"  # auto = zgodny z transkrypcją/materiałem; lub kod języka
+  # język napisów: patrz sekcja language (auto lub ręczny)
   subtitle_font: "Arial"    # czcionka dostępna w Windows (upewnij się, że obsługuje znaki języka)
   subtitle_font_size: 54
   subtitle_margin_v: 180
   watermark: false          # musi pozostać false
 
 metadata:
-  language: "auto"           # auto = dopasuj do materiału i wymagań kampanii; lub kod języka
+  # język opisów: patrz sekcja language (auto lub ręczny)
   generate_hashtags: true
   max_hashtags: 5
   default_cta: ""            # CTA dopasowane do kampanii/języka (opcjonalne)
