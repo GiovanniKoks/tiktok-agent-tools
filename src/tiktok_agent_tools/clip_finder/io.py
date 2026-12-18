@@ -1,0 +1,121 @@
+from __future__ import annotations
+
+import json
+from dataclasses import asdict
+from pathlib import Path
+from typing import Any
+
+from ..transcribe.whisper import Segment
+from .models import AudioSignals, ClipCandidate, FinderSettings, Silence, VolumePoint
+
+
+class ClipFinderInputError(ValueError):
+    pass
+
+
+def _number(value: Any, name: str) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError) as e:
+        raise ClipFinderInputError(f"{name} must be a number, got: {value!r}") from e
+
+
+def load_transcript(path: str | Path) -> tuple[list[Segment], str, str]:
+    p = Path(path)
+    if not p.exists():
+        raise ClipFinderInputError(f"Transcript not found: {p}")
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        raise ClipFinderInputError(f"Invalid transcript JSON: {p}: {e}") from e
+
+    if isinstance(data, list):
+        data = {"segments": data, "language": "unknown", "source_file": ""}
+    if not isinstance(data, dict):
+        raise ClipFinderInputError("Transcript JSON must be an object with a 'segments' list.")
+
+    raw_segments = data.get("segments") or []
+    if not isinstance(raw_segments, list):
+        raise ClipFinderInputError("Transcript 'segments' must be a list.")
+
+    segments: list[Segment] = []
+    for index, raw in enumerate(raw_segments):
+        if not isinstance(raw, dict):
+            raise ClipFinderInputError(f"Segment {index} must be an object.")
+        start = _number(raw.get("start", 0.0), f"segment {index} start")
+        end = _number(raw.get("end", 0.0), f"segment {index} end")
+        text = str(raw.get("text", "") or "").strip()
+        if end < start:
+            raise ClipFinderInputError(f"Segment {index} end is earlier than start.")
+        if text:
+            segments.append(Segment(start=start, end=end, text=text))
+
+    segments.sort(key=lambda s: s.start)
+    language = str(data.get("language") or "unknown").strip() or "unknown"
+    source_file = str(data.get("source_file") or "")
+    return segments, language, source_file
+
+
+def _pair(raw: Any, first: str, second: str, label: str) -> tuple[float, float] | None:
+    if isinstance(raw, dict):
+        if first not in raw or second not in raw:
+            return None
+        return _number(raw[first], f"{label} {first}"), _number(raw[second], f"{label} {second}")
+    if isinstance(raw, (list, tuple)) and len(raw) >= 2:
+        return _number(raw[0], f"{label} first"), _number(raw[1], f"{label} second")
+    return None
+
+
+def load_audio_signals(path: str | Path | None) -> AudioSignals:
+    if not path:
+        return AudioSignals()
+    p = Path(path)
+    if not p.exists():
+        raise ClipFinderInputError(f"Audio signals file not found: {p}")
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        raise ClipFinderInputError(f"Invalid audio signals JSON: {p}: {e}") from e
+    if not isinstance(data, dict):
+        raise ClipFinderInputError("Audio signals JSON must be an object.")
+
+    silences: list[Silence] = []
+    for index, raw in enumerate(data.get("silences") or []):
+        pair = _pair(raw, "start", "end", f"silence {index}")
+        if pair is not None and pair[1] >= pair[0]:
+            silences.append(Silence(start=pair[0], end=pair[1]))
+
+    volume: list[VolumePoint] = []
+    for index, raw in enumerate(data.get("volume") or []):
+        pair = _pair(raw, "time", "level", f"volume {index}")
+        if pair is not None:
+            level = pair[1]
+            if level > 1.0:
+                level = max(0.0, min(1.0, (level + 60.0) / 60.0))
+            volume.append(VolumePoint(time=pair[0], level=max(0.0, min(1.0, level))))
+
+    return AudioSignals(silences=silences, volume=volume)
+
+
+def candidates_to_json(
+    candidates: list[ClipCandidate],
+    language: str,
+    settings: FinderSettings,
+    source_file: str = "",
+    audio_signals_used: bool = False,
+) -> dict[str, Any]:
+    return {
+        "source_file": source_file,
+        "language": language or "unknown",
+        "count": len(candidates),
+        "settings": asdict(settings),
+        "audio_signals_used": bool(audio_signals_used),
+        "candidates": [c.to_dict() for c in candidates],
+    }
+
+
+def write_json(path: str | Path, payload: dict[str, Any]) -> Path:
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return p
