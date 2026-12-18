@@ -1,4 +1,3 @@
-successfully downloaded text file (SHA: 56fdc80bb7bbc5abf18af94fde81c77557e07999)
 from __future__ import annotations
 
 import unittest
