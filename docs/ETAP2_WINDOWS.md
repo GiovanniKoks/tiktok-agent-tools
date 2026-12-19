@@ -5,7 +5,7 @@ Moduł wybiera najlepsze krótkie fragmenty z **transkrypcji z Etapu 1**. Nie tr
 ## Co działa
 
 - Czyta `*.json` z Etapu 1 (`segments` z `start`, `end`, `text`) oraz pole `language`.
-- Buduje wypowiedzi z pełnych zdań i tworzy okna 15–60 s (wartości konfigurowalne). Gdy jeden segment Whisper zawiera kilka zdań, ich granice czasowe są szacowane proporcjonalnie do liczby słów — **nie są dokładnymi word-level timestampami**; wynik JSON jawnie ustawia `timestamps_approximate: true`.
+- Buduje wypowiedzi z pełnych zdań i tworzy okna 15–60 s (wartości konfigurowalne). Jeśli transkrypcja zawiera tablice `words` z faster-whisper, używa rzeczywistych timestampów słów do wyznaczania granic zdań. Dla starszych JSON-ów bez `words` zachowuje proporcjonalne szacowanie czasu i oznacza je przez `timestamps_approximate: true`.
 - Ocenia okna heurystycznie: hook z payoffem, pytanie z odpowiedzią, puentę, rozwiązanie historii, kontrast, zaskoczenie, konflikt, humor i reakcję **w tekście**.
 - Wyjaśnia wybór w polach `reason`, `reasons` i `score_breakdown` (rozbicie punktacji); wynik JSON zawiera też `audio_signals_used` oraz `timestamps_approximate`.
 - Odrzuca nakładające się i niemal identyczne fragmenty (progi `overlap_ratio`, `similarity_threshold`).
@@ -171,7 +171,7 @@ $env:PYTHONPATH = ".\src"
 python -m unittest discover -s tests -v
 ```
 
-Testy Etapu 2 używają przykładowej transkrypcji i syntetycznych sygnałów audio z `tests/fixtures/`; obejmują też regresje kontekstu, przybliżonych timestampów, pytań bez payoffu, słów-wytrych i kategorii. nie wymagają plików wideo, FFmpeg ani `faster-whisper`. Pokrywają m.in. zakres długości, granice zdań, deduplikację, wpływ audio, dokładny kontrakt JSON, nadpisanie języka oraz kompatybilność z API Etapu 1.
+Testy Etapu 2 używają przykładowej transkrypcji i syntetycznych sygnałów audio z `tests/fixtures/`; obejmują też regresje kontekstu, dokładnych i przybliżonych timestampów, walidacji word-level timingów, pytań bez payoffu, słów-wytrych i kategorii. nie wymagają plików wideo, FFmpeg ani `faster-whisper`. Pokrywają m.in. zakres długości, granice zdań, deduplikację, wpływ audio, dokładny kontrakt JSON, nadpisanie języka oraz kompatybilność z API Etapu 1.
 
 ## Poza zakresem tego etapu
 
