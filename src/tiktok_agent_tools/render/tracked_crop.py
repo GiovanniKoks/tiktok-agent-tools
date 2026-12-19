@@ -39,7 +39,7 @@ def _piecewise_expression(times: list[float], values: list[float]) -> str:
         if t1 <= t0:
             continue
         interpolation = f"({v0:.3f}+({v1-v0:.3f})*(t-{t0:.3f})/{t1-t0:.3f})"
-        expression = f"if(lt(t\,{t1:.3f})\,{interpolation}\,{expression})"
+        expression = f"if(lt(t,{t1:.3f}),{interpolation},{expression})"
     return expression
 
 
