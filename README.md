@@ -26,6 +26,9 @@ Szczegóły uruchomienia: [`docs/ETAP1_WINDOWS.md`](docs/ETAP1_WINDOWS.md).
 
 Szczegóły i przykłady: [`docs/ETAP2_WINDOWS.md`](docs/ETAP2_WINDOWS.md).
 
+## Integracje open source
+Decyzja i plan integracji Open Clipper, PySceneDetect oraz ocena Cutroom/ClippyMe: [docs/OPEN_SOURCE_INTEGRATION.md](docs/OPEN_SOURCE_INTEGRATION.md). Integracje pozostają opcjonalne; obecny pipeline działa niezależnie.
+
 ## Struktura (plan)
 ```text
 .
