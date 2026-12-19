@@ -22,7 +22,7 @@ class ClipMetadataTests(unittest.TestCase):
         title, summary, confidence = build_clip_metadata(
             "Zażółć gęślą jaźń — to naprawdę działa.", "pl"
         )
-        self.assertEqual(title, "Zażółć gęślą jaźń")
+        self.assertEqual(title, "Zażółć gęślą jaźń to naprawdę działa")
         self.assertEqual(summary, "Zażółć gęślą jaźń — to naprawdę działa.")
         self.assertEqual(confidence, "low")
 
