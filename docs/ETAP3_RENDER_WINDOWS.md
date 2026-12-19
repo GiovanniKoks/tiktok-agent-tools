@@ -6,11 +6,11 @@ Etap 3 dodaje lokalny renderer oparty o binarkę FFmpeg. Nie wymaga GPU, Dockera
 
 - wycina zakres `start..end` wskazany przez Clip Finder,
 - skaluje obraz tak, aby wypełnił pionowe płótno 9:16, a następnie centruje kadr,
-- opcjonalnie wypala napisy z pliku SRT,
+- opcjonalnie wypala napisy z pliku SRT/ASS lub generuje słowo-po-słowie ASS bezpośrednio z JSON transkrypcji Etapu 1,
 - koduje MP4 przez `libx264` (`veryfast`, CRF 23 domyślnie) i AAC,
 - nie nadpisuje istniejącego pliku bez jawnego `--overwrite`.
 
-To jest bazowy renderer. Automatyczne śledzenie twarzy, inteligentne kadrowanie mówcy, animowane napisy słowo po słowie, zoomy i automatyczne usuwanie ciszy nie są jeszcze zaimplementowane.
+To jest bazowy renderer. Automatyczne śledzenie twarzy, inteligentne kadrowanie mówcy, zoomy i automatyczne usuwanie ciszy nie są jeszcze zaimplementowane. Napisy karaoke słowo po słowie można już wygenerować z timestampów faster-whisper.
 
 ## Wymagania
 
@@ -37,7 +37,7 @@ python .\scripts\render_clip.py `
   --subtitles ".\output\stream\stream.srt"
 ```
 
-Bez napisów pomiń `--subtitles`. Domyślny format to 1080x1920. Na słabszym CPU można wybrać `--width 720 --height 1280`; można też przyspieszyć kodowanie przez `--preset ultrafast` kosztem większego pliku. Niższy CRF daje lepszą jakość i większy plik.
+Bez napisów pomiń opcję napisów. Zamiast `--subtitles` możesz użyć `--word-captions-json` i wskazać JSON z Etapu 1: Domyślny format to 1080x1920. Na słabszym CPU można wybrać `--width 720 --height 1280`; można też przyspieszyć kodowanie przez `--preset ultrafast` kosztem większego pliku. Niższy CRF daje lepszą jakość i większy plik.
 
 ## Ograniczenia
 
