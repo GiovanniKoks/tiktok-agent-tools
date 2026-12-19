@@ -103,7 +103,7 @@ Opcjonalne sygnały audio:
 }
 ```
 
-`level` najwygodniej podawać w zakresie `0..1`. Wartości powyżej `1` są traktowane jako przybliżone dB i normalizowane do `0..1`.
+`level` najwygodniej podawać w zakresie `0..1`. Wartości powyżej `1` są traktowane jako przybliżone dB i normalizowane do `0..1`. Pola `silences` i `volume` muszą być listami; każdy wpis musi zawierać wymagane wartości liczbowe. Błędne wpisy, niepoprawne zakresy ciszy i ujemne timestampy powodują czytelny błąd wejścia zamiast cichego pominięcia. Transkrypcje również nie mogą zawierać ujemnych timestampów. Ustawienia numeryczne muszą być skończone (NaN i nieskończoności są odrzucane).
 
 ## Format wyjściowy
 
