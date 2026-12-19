@@ -108,10 +108,6 @@ class ZentryxPipelineTests(unittest.TestCase):
                 self.assertTrue(ass_path.is_file())
                 self.assertIn("Dialogue:", ass_path.read_text(encoding="utf-8"))
                 return target
-            with patch("tiktok_agent_tools.render.transcription_json_to_ass", wraps=run_zentryx.transcription_json_to_ass) if hasattr(run_zentryx, "transcription_json_to_ass") else patch(
-                "tiktok_agent_tools.render.transcription_json_to_ass"
-            ) as unused:
-                pass
             with patch("scripts.run_zentryx.render_clip", side_effect=fake_render), patch(
                 "scripts.run_zentryx.inspect_clip", return_value=qa
             ):
