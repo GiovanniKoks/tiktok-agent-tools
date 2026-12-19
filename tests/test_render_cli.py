@@ -7,7 +7,7 @@ from scripts.render_clip import main
 from tiktok_agent_tools.render import RenderError
 
 
-CAPTIONS = "Dialogue: generated test captions\\n"
+CAPTIONS = "Dialogue: generated test captions\n"
 
 
 class RenderCliSidecarTests(unittest.TestCase):
@@ -72,10 +72,10 @@ class RenderCliSidecarTests(unittest.TestCase):
             def successful_render(*args, **kwargs):
                 temporary_captions = Path(kwargs["subtitles"])
                 self.assertTrue(temporary_captions.is_file())
-                self.assertEqual(temporary_captions.read_text(encoding="utf-8"), "new captions")
+                self.assertEqual(temporary_captions.read_text(encoding="utf-8"), CAPTIONS)
                 return output
 
-            with patch("scripts.render_clip.transcription_json_to_ass", return_value="new captions"), patch(
+            with patch("scripts.render_clip.transcription_json_to_ass", return_value=CAPTIONS), patch(
                 "scripts.render_clip.render_clip", side_effect=successful_render
             ):
                 result = main([
