@@ -49,3 +49,25 @@ Kadrowanie jest centralne i nie wykrywa twarzy ani aktywnego mówcy. Jeśli źr�
 $env:PYTHONPATH = ".\src"
 python -m unittest discover -s tests -v
 ```
+
+
+## Opcjonalne wykrywanie granic scen
+
+Zintegrowano adapter PySceneDetect (BSD-3-Clause) do lokalnego wykrywania zmian ujęć. Nie ocenia on, czy scena jest ciekawa — dostarcza wyłącznie przedziały czasu, które późniejszy etap QA/kadrowania może wykorzystać. Nie jest wymagany do renderowania.
+
+Instalacja dodatku:
+
+```powershell
+pip install -r requirements-scenes.txt
+```
+
+Przykład użycia z poziomu Pythona:
+
+```python
+from tiktok_agent_tools.render import detect_scenes
+
+for scene in detect_scenes("input.mp4"):
+    print(scene.to_dict())
+```
+
+Wykrywanie scen może zwiększyć czas analizy; na słabszym CPU traktuj je jako opcję. Adapter ma testy jednostkowe z mockiem biblioteki — rzeczywiste tempo i trafność trzeba sprawdzić na własnym nagraniu.
