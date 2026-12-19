@@ -145,6 +145,24 @@ class ScoringTests(unittest.TestCase):
         self.assertIn("volume_peak", loud_result.breakdown())
         self.assertIn("silence_penalty", silent_result.breakdown())
 
+    def test_overlapping_silence_intervals_are_not_double_counted(self):
+        window = CandidateWindow(
+            start=0.0, end=20.0, text="A complete example with enough words to test silence coverage.",
+            hook="A complete example", utterances=[Utterance(0.0, 20.0, "A complete example with enough words to test silence coverage.")],
+        )
+        scorer = HeuristicScorer()
+        settings = FinderSettings()
+        once = scorer.score(window, "en", AudioSignals(silences=[Silence(2.0, 12.0)]), settings)
+        overlapping = scorer.score(
+            window, "en",
+            AudioSignals(silences=[Silence(2.0, 12.0), Silence(6.0, 16.0)]),
+            settings,
+        )
+        self.assertEqual(
+            once.breakdown()["silence_penalty"],
+            overlapping.breakdown()["silence_penalty"],
+        )
+
     def test_similarity_detects_reworded_duplicate(self):
         self.assertGreater(
             text_similarity("Why did it fail but then it worked", "Why did it fail but then it worked?"),
