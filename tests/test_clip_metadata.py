@@ -12,10 +12,18 @@ class ClipMetadataTests(unittest.TestCase):
         self.assertEqual(summary, "Kai Cenat picks a new watch.")
         self.assertEqual(confidence, "medium")
 
-    def test_non_english_metadata_does_not_fake_translation(self):
+    def test_non_english_title_preserves_source_language_without_translation(self):
         title, summary, confidence = build_clip_metadata("Kai wybiera nowy zegarek.", "pl")
-        self.assertEqual(title, "Clip highlight")
+        self.assertEqual(title, "Kai wybiera nowy zegarek")
         self.assertEqual(summary, "Kai wybiera nowy zegarek.")
+        self.assertEqual(confidence, "low")
+
+    def test_unicode_words_are_preserved_in_titles(self):
+        title, summary, confidence = build_clip_metadata(
+            "Zażółć gęślą jaźń — to naprawdę działa.", "pl"
+        )
+        self.assertEqual(title, "Zażółć gęślą jaźń")
+        self.assertEqual(summary, "Zażółć gęślą jaźń — to naprawdę działa.")
         self.assertEqual(confidence, "low")
 
     def test_empty_transcript_is_safe(self):
@@ -40,7 +48,7 @@ class ClipMetadataTests(unittest.TestCase):
     def test_non_english_summary_is_bounded_without_translation(self):
         transcript = " ".join(["To jest dłuższy polski opis materiału"] * 12)
         title, summary, confidence = build_clip_metadata(transcript, "pl")
-        self.assertEqual(title, "Clip highlight")
+        self.assertEqual(title, "To jest dłuższy polski opis materiału")
         self.assertLessEqual(len(summary), 220)
         self.assertEqual(confidence, "low")
 
