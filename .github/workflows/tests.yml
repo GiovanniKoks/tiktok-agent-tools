@@ -44,6 +44,10 @@ jobs:
         env:
           PYTHONPATH: src
         run: python scripts/render_clip.py --help
+      - name: Check integrated ZENTRYX CLI
+        env:
+          PYTHONPATH: src
+        run: python scripts/run_zentryx.py --help
       - name: Check QA CLI
         env:
           PYTHONPATH: src
