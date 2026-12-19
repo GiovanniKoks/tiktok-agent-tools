@@ -44,6 +44,10 @@ EXPECTED_FIELDS = {
     "reason",
     "transcript",
     "language",
+    "reasons",
+    "score_breakdown",
+    "audio_signals_used",
+    "timestamps_approximate",
 }
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -211,6 +215,10 @@ class JsonContractTests(unittest.TestCase):
             self.assertTrue(row["reason"])
             self.assertTrue(row["transcript"])
             self.assertEqual(row["language"], "en")
+            self.assertIsInstance(row["reasons"], list)
+            self.assertIsInstance(row["score_breakdown"], dict)
+            self.assertIsInstance(row["audio_signals_used"], bool)
+            self.assertIsInstance(row["timestamps_approximate"], bool)
 
     def test_stage1_api_is_still_importable(self):
         self.assertTrue(callable(select_highlights))
@@ -245,6 +253,8 @@ class EndToEndTests(unittest.TestCase):
                 self.assertLessEqual(row["duration"], 45.0)
                 self.assertGreaterEqual(row["score"], 0.0)
                 self.assertLessEqual(row["score"], 10.0)
+                self.assertIsInstance(row["score_breakdown"], dict)
+                self.assertIsInstance(row["reasons"], list)
 
     def test_cli_language_override_is_not_forced_to_polish(self):
         with tempfile.TemporaryDirectory() as td:
