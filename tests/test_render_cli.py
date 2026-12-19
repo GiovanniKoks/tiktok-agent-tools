@@ -4,13 +4,19 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts.render_clip import main
-from tiktok_agent_tools.render import RenderError
+from tiktok_agent_tools.render import RenderError, build_video_filter
 
 
 CAPTIONS = "Dialogue: generated test captions\n"
 
 
 class RenderCliSidecarTests(unittest.TestCase):
+    def test_video_filter_uses_high_quality_scaling_and_square_pixels(self):
+        video_filter = build_video_filter(1080, 1920)
+        self.assertIn("flags=lanczos", video_filter)
+        self.assertIn("setsar=1", video_filter)
+        self.assertIn("crop=1080:1920", video_filter)
+
     def test_existing_sidecar_is_not_overwritten_without_flag(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
