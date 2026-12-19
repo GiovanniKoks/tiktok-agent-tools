@@ -15,8 +15,8 @@ class KaraokeCaptionTests(unittest.TestCase):
             ]}
         ], clip_start=10, clip_end=11)
         self.assertIn("Dialogue: 0,0:00:00.00,0:00:01.00", result)
-        self.assertIn(r"{\\k40}Hello", result)
-        self.assertIn(r"{\\k60}world!", result)
+        self.assertIn(r"{\k40}Hello", result)
+        self.assertIn(r"{\k60}world!", result)
         self.assertNotIn("outside", result)
 
     def test_segments_without_word_times_are_not_given_fake_timings(self):
