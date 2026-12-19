@@ -18,6 +18,7 @@ class ZentryxApp:
         self.process = None
         self.worker = None
         self.video = tk.StringVar()
+        self.face_model = tk.StringVar()
         self.output = tk.StringVar(value=str(ROOT / "output"))
         self.language = tk.StringVar(value="auto")
         self.count = tk.StringVar(value="15")
@@ -36,6 +37,7 @@ class ZentryxApp:
         ttk.Label(outer, text="Jeden długi film → gotowe klipy 9:16 z napisami").pack(anchor="w", pady=(0, 16))
         self._path_row(outer, "Plik wideo", self.video, self._choose_video)
         self._path_row(outer, "Folder wynikowy", self.output, self._choose_output)
+        self._path_row(outer, "Model twarzy (opcjonalnie)", self.face_model, self._choose_face_model)
         settings = ttk.LabelFrame(outer, text="Ustawienia klipów", padding=10)
         settings.pack(fill="x", pady=12)
         row = ttk.Frame(settings); row.pack(fill="x")
@@ -75,6 +77,10 @@ class ZentryxApp:
         path = filedialog.askdirectory()
         if path: self.output.set(path)
 
+    def _choose_face_model(self):
+        path = filedialog.askopenfilename(filetypes=[("Model YuNet ONNX", "*.onnx"), ("Wszystkie pliki", "*.*")])
+        if path: self.face_model.set(path)
+
     def _start(self):
         source = Path(self.video.get().strip()).expanduser()
         if not source.is_file():
@@ -95,11 +101,14 @@ class ZentryxApp:
                "--output-dir",self.output.get(),"--work-dir",str(ROOT/"work"),
                "--top-k",str(count),"--min-seconds",str(low),"--max-seconds",str(high)]
         if self.language.get() != "auto": cmd += ["--language",self.language.get()]
+        if self.face_model.get().strip(): cmd += ["--face-model",self.face_model.get().strip()]
         if self.overwrite.get(): cmd.append("--overwrite")
         env = os.environ.copy(); env["PYTHONPATH"] = str(ROOT/"src") + os.pathsep + env.get("PYTHONPATH","")
         self._append("\\n" + "="*60 + "\\n")
         self._append(f"Film: {source}\\nUstawienia: {count} klipów, {low:g}–{high:g} s, język {self.language.get()}\\n")
         self._append("Start: transkrypcja → wybór fragmentów → render → kontrola jakości.\\n")
+        if self.face_model.get().strip(): self._append("Kadrowanie: śledzenie twarzy (YuNet + optical flow).\\n")
+        else: self._append("Kadrowanie: centralne (dodaj model YuNet ONNX, aby włączyć śledzenie twarzy).\\n")
         self.status.set("Pracuję — transkrypcja może potrwać kilka minut lub dłużej.")
         self.start_button.configure(state="disabled"); self.stop_button.configure(state="normal"); self.progress.start(12)
         self.worker = threading.Thread(target=self._run, args=(cmd,env), daemon=True); self.worker.start()
