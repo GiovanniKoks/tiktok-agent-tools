@@ -279,8 +279,8 @@ def main(argv: list[str] | None = None) -> int:
                     from tiktok_agent_tools.render import track_faces_in_video
                     print("  [FRAMING] Detecting and tracking faces for smart 9:16 framing…")
                     tracking_observations = track_faces_in_video(
-                        source, args.face_model, sample_interval=0.4, detect_every=4,
-                        max_samples=3000,
+                        source, args.face_model, sample_interval=0.5, detect_every=3,
+                        max_samples=5000,
                     )
                     print(f"  [FRAMING] Tracking observations: {len(tracking_observations)}")
                     record["framing"] = "face_tracking" if tracking_observations else "center_crop_fallback"
