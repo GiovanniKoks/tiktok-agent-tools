@@ -13,7 +13,7 @@ from tiktok_agent_tools.ingest import IngestError, import_videos
 from tiktok_agent_tools.qa import inspect_clip
 from tiktok_agent_tools.render import render_clip
 from tiktok_agent_tools.transcribe import save_transcription, transcribe_file
-from tiktok_agent_tools.transcribe.whisper import Segment
+from tiktok_agent_tools.transcribe.whisper import Segment, segments_to_srt
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -69,7 +69,6 @@ def _render_candidate(source: Path, transcript_json: Path, transcript_srt: Path,
         raise FileExistsError(f"Output already exists: {target}. Use --overwrite to replace it.")
     # Prefer word-synchronised karaoke captions. Fall back to segment-level SRT
     # when the transcription backend did not return word timestamps.
-    transcript = json.loads(transcript_json.read_text(encoding="utf-8"))
     from tiktok_agent_tools.render import transcription_json_to_ass
     ass = transcription_json_to_ass(
         transcript_json, clip_start=candidate.start, clip_end=candidate.end,
@@ -97,13 +96,42 @@ def _render_candidate(source: Path, transcript_json: Path, transcript_srt: Path,
         finally:
             temp_ass.unlink(missing_ok=True)
     else:
-        # Older/limited transcription models may not provide word timings for
-        # this particular segment. Keep the clip usable with regular SRT captions.
-        rendered = render_clip(
-            source, target, candidate.start, candidate.end, subtitles=transcript_srt,
-            width=args.width, height=args.height, preset=args.preset, crf=args.crf,
-            overwrite=args.overwrite,
-        )
+        # SRT timestamps must be relative to the rendered clip, not the full source.
+        # Shift and trim segment captions before burning them into the selected range.
+        import os
+        import tempfile
+        segments, _ = _segments_from_json(transcript_json)
+        clipped = [
+            Segment(
+                start=max(segment.start, candidate.start) - candidate.start,
+                end=min(segment.end, candidate.end) - candidate.start,
+                text=segment.text,
+            )
+            for segment in segments
+            if segment.end > candidate.start and segment.start < candidate.end
+        ]
+        srt_text = segments_to_srt(clipped)
+        temp_srt: Path | None = None
+        sidecar = target.with_suffix(".srt")
+        if srt_text.strip():
+            if sidecar.exists() and not args.overwrite:
+                raise FileExistsError(f"Caption file already exists: {sidecar}. Use --overwrite to replace it.")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            fd, temp_name = tempfile.mkstemp(prefix=f".{sidecar.stem}.", suffix=".tmp.srt", dir=str(target.parent))
+            os.close(fd)
+            temp_srt = Path(temp_name)
+            temp_srt.write_text(srt_text, encoding="utf-8")
+        try:
+            rendered = render_clip(
+                source, target, candidate.start, candidate.end, subtitles=temp_srt,
+                width=args.width, height=args.height, preset=args.preset, crf=args.crf,
+                overwrite=args.overwrite,
+            )
+            if temp_srt is not None:
+                os.replace(temp_srt, sidecar)
+        finally:
+            if temp_srt is not None:
+                temp_srt.unlink(missing_ok=True)
     report = inspect_clip(
         rendered, expected_width=args.width, expected_height=args.height,
         expected_duration=candidate.duration, duration_tolerance=1.0,
