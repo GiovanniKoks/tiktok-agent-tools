@@ -5,23 +5,33 @@ Moduł wybiera najlepsze krótkie fragmenty z **transkrypcji z Etapu 1**. Nie tr
 ## Co działa
 
 - Czyta `*.json` z Etapu 1 (`segments` z `start`, `end`, `text`) oraz pole `language`.
-- Buduje wypowiedzi z pełnych zdań i okien 15–60 s (wartości konfigurowalne).
-- Ocenia okna heurystycznie: hook, pytania, kontrast, zaskoczenie, historia, kontrowersja, humor, emocja **w tekście**.
+- Buduje wypowiedzi z pełnych zdań, rozdziela zdania w obrębie jednego segmentu i tworzy okna 15–60 s (wartości konfigurowalne).
+- Ocenia okna heurystycznie: hook z payoffem, pytanie z odpowiedzią, puentę, rozwiązanie historii, kontrast, zaskoczenie, konflikt, humor i reakcję **w tekście**.
 - Wyjaśnia wybór w polu `reason`; szczegóły są dostępne w Pythonie jako `score_breakdown`.
 - Odrzuca nakładające się i niemal identyczne fragmenty (progi `overlap_ratio`, `similarity_threshold`).
-- Wybiera granice klipu na naturalnych granicach wypowiedzi; okna kończące się w połowie zdania dostają karę.
-- Opcjonalnie wykorzystuje sygnały audio z pliku JSON: ciszę i głośność.
+- Sprawdza granice względem poprzedniej i następnej wypowiedzi; kara za rozpoczęcie lub zakończenie w połowie myśli.
+- Opcjonalnie wykorzystuje sygnały audio z pliku JSON: ciszę i głośność, w tym wzrost głośności blisko końca jako możliwą reakcję (bez rozpoznawania śmiechu z audio).
+- Nie premiuje samych słów `amazing`, `shocking` ani `wait`; bez konkretu dostają karę.
 - Język jest czytany z transkrypcji; `--language` pozwala go nadpisać. Nie ma domyślnego języka polskiego.
 - Zachowuje kompatybilność z Etapem 1 (`tiktok_agent_tools.highlights`, CLI transkrypcji, config.yaml).
 
 ## Co jest heurystyką, a co nie
 
-Kategorie `hook`, `humor`, `emotion`, `surprise`, `story`, `controversy` są **heurystykami tekstowymi** opartymi na interpunkcji, słowach sygnałowych i strukturze wypowiedzi. Moduł:
+Kategorie `hook`, `humor`, `emotion`, `surprise`, `story`, `controversy` są **heurystykami tekstowymi** opartymi na strukturze wypowiedzi, interpunkcji i słowach sygnałowych. Moduł:
 
 - nie analizuje obrazu, twarzy ani mimiki,
 - nie twierdzi, że rozpoznaje emocje z wideo,
 - nie uruchamia jeszcze żadnego modelu AI; ma przygotowany interfejs (`ClipScorer`), żeby później podpiąć lokalny model CPU,
-- traktuje dane audio jako dodatkowy sygnał tylko wtedy, gdy zostanie dostarczony plik JSON.
+- traktuje dane audio jako dodatkowy sygnał tylko wtedy, gdy zostanie dostarczony plik JSON,
+- sygnał `audio_reaction` oznacza tylko wzrost głośności przy końcu klipu, nie dowód śmiechu ani emocji.
+
+## Sygnały jakości (heurystyki)
+
+- **Hook:** pytanie dostaje pełny punkt dopiero, gdy w klipie jest odpowiedź; kontrast z konkretem i bezpośredni zwrot do widza też pomagają.
+- **Puenta:** krótkie domknięcie po dłuższym wstępie, odpowiedź na pytanie w tym samym oknie albo wynik historii.
+- **Samodzielność:** kara za zaczynanie od `he`, `it`, `that` bez wprowadzenia tematu i za kontynuowanie otwartego zdania.
+- **Hype:** `amazing`, `shocking`, `incredible` bez liczby, wyniku albo sygnału audio dostają karę; `wait` bez zwrotu akcji też.
+- **Kategorie:** humor z tekstu lub krótkiej puenty, emocja z osobistych słów, zaskoczenie z kontrastu z konkretem, kontrowersja z konfliktu, historia z sekwencji i rozwiązania.
 
 ## Uruchomienie
 
@@ -109,7 +119,7 @@ Każdy wiersz `candidates` ma **dokładnie** te pola:
   "score": 8.4,
   "category": "controversy",
   "hook": "Why do so many teams get this wrong?",
-  "reason": "pytanie na starcie (heurystyka); dominujący heurystyczny sygnał: controversy",
+  "reason": "pytanie z rozwiązaniem w klipie; dominujący heurystyczny sygnał: controversy",
   "transcript": "Why do so many teams get this wrong? ...",
   "language": "en"
 }

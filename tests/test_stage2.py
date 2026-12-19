@@ -29,6 +29,7 @@ from tiktok_agent_tools.clip_finder import (
     load_transcript,
     text_similarity,
 )
+from tiktok_agent_tools.clip_finder.models import CandidateWindow, Utterance
 from tiktok_agent_tools.clip_finder.scoring import build_windows
 from tiktok_agent_tools.highlights import select_highlights
 from tiktok_agent_tools.transcribe.whisper import Segment
@@ -282,6 +283,162 @@ class EndToEndTests(unittest.TestCase):
             for row in payload["candidates"]:
                 self.assertGreaterEqual(row["duration"], 20.0)
                 self.assertLessEqual(row["duration"], 35.0)
+
+
+class AuditRegressionTests(unittest.TestCase):
+    def _window(
+        self,
+        text: str,
+        duration: float = 20.0,
+        prev_text: str | None = None,
+        next_text: str | None = None,
+        utterances: list[Utterance] | None = None,
+    ) -> CandidateWindow:
+        return CandidateWindow(
+            start=0.0,
+            end=duration,
+            text=text,
+            hook=text[:180],
+            utterances=utterances or [Utterance(0.0, duration, text, [0])],
+            prev_text=prev_text,
+            next_text=next_text,
+        )
+
+    def _score(
+        self,
+        text: str,
+        duration: float = 20.0,
+        audio: AudioSignals | None = None,
+        prev_text: str | None = None,
+        next_text: str | None = None,
+        utterances: list[Utterance] | None = None,
+    ):
+        window = self._window(text, duration, prev_text, next_text, utterances)
+        return HeuristicScorer().score(window, "en", audio or AudioSignals(), FinderSettings())
+
+    def test_hype_words_without_evidence_do_not_beat_concrete_reversal(self):
+        hype = self._score("Amazing. Shocking. Wait. This is wild.")
+        concrete = self._score(
+            "We were down zero three. I swapped rifles. Next round I got four kills in twelve seconds."
+        )
+
+        self.assertGreater(concrete.score, hype.score)
+        self.assertIn("hype_without_evidence_penalty", hype.breakdown())
+        self.assertIn("wait_without_turn_penalty", hype.breakdown())
+        self.assertNotIn("category_emotion", hype.breakdown())
+
+    def test_question_without_answer_scores_lower_than_answered_question(self):
+        no_answer = self._score("Why did it fail? Who knows.")
+        with_answer = self._score("Why did it fail? Because we skipped one step. Then it worked.")
+
+        self.assertGreater(with_answer.score, no_answer.score)
+        self.assertIn("answer_in_clip", with_answer.breakdown())
+        self.assertNotIn("answer_in_clip", no_answer.breakdown())
+
+    def test_short_fragment_is_not_automatically_a_hook(self):
+        result = self._score("He restarted the game. It worked.")
+
+        self.assertNotEqual(result.category, "hook")
+        self.assertNotIn("category_hook", result.breakdown())
+        self.assertIn("category_story", result.breakdown())
+
+    def test_context_dependency_and_continuation_are_penalized(self):
+        continuation = self._score(
+            "it broke again",
+            prev_text="I was thinking about a bug",
+            next_text="because the patch was old",
+        )
+        clean = self._score(
+            "The server crashed again.",
+            prev_text="Here is the bug.",
+            next_text="Now the fix.",
+        )
+
+        self.assertIn("start_penalty", continuation.breakdown())
+        self.assertIn("context_dependency_penalty", continuation.breakdown())
+        self.assertGreater(clean.score, continuation.score)
+
+    def test_audio_reaction_counts_only_near_the_punchline(self):
+        window = self._window("That was impossible. Then it worked.", duration=20.0)
+        tail = AudioSignals(volume=[VolumePoint(1.0, 0.2), VolumePoint(19.0, 0.95)])
+        start = AudioSignals(volume=[VolumePoint(1.0, 0.95), VolumePoint(19.0, 0.2)])
+        scorer = HeuristicScorer()
+
+        tail_result = scorer.score(window, "en", tail, FinderSettings())
+        start_result = scorer.score(window, "en", start, FinderSettings())
+
+        self.assertIn("audio_reaction", tail_result.breakdown())
+        self.assertNotIn("audio_reaction", start_result.breakdown())
+        self.assertGreater(tail_result.score, start_result.score)
+
+    def test_laughter_and_humor_words_are_labeled_as_heuristic(self):
+        result = self._score("That was actually funny, chat. Haha.")
+
+        self.assertEqual(result.category, "humor")
+        self.assertIn("humor_signal", result.breakdown())
+        self.assertIn("humor", result.reason)
+
+    def test_internal_sentences_become_separate_utterances(self):
+        settings = FinderSettings(min_seconds=8.0, max_seconds=20.0)
+        segments = [Segment(0.0, 20.0, "First idea is complete. Second idea starts here.")]
+
+        utterances = build_utterances(segments, settings)
+        windows = build_windows(utterances, settings)
+
+        self.assertGreaterEqual(len(utterances), 2)
+        self.assertTrue(
+            any(window.text.startswith("First idea") and window.text.endswith("here.") for window in windows)
+        )
+
+    def test_gaming_stream_clip_has_answer_or_resolution(self):
+        segments = [
+            Segment(0.0, 4.0, "Okay chat, one more try."),
+            Segment(4.2, 8.0, "If I win this round, I quit the game forever."),
+            Segment(8.2, 14.0, "We were down zero and three."),
+            Segment(14.2, 20.0, "I swapped to the old rifle."),
+            Segment(20.2, 26.0, "Next round I got four kills in twelve seconds."),
+            Segment(26.2, 30.0, "No way, that actually worked."),
+            Segment(30.2, 33.0, "Let's go!"),
+        ]
+        settings = FinderSettings(min_seconds=15.0, max_seconds=35.0, top_k=1)
+
+        candidates = ClipFinder(settings=settings).find(segments, language="en")
+
+        self.assertTrue(candidates)
+        best = candidates[0]
+        self.assertIn(best.category, {"hook", "humor", "surprise", "story"})
+        self.assertTrue(
+            any(key in best.score_breakdown for key in ("answer_in_clip", "resolution", "punchline"))
+        )
+        self.assertIn("clean_boundaries", best.score_breakdown)
+
+    def test_common_polish_w_is_not_counted_as_story_sequence(self):
+        utterances = [
+            Utterance(0.0, 6.0, "W domu jest ciepło.", [0]),
+            Utterance(6.0, 12.0, "W sklepie jest tłok.", [1]),
+            Utterance(12.0, 20.0, "W mieście pada deszcz.", [2]),
+        ]
+        result = self._score(
+            "W domu jest ciepło. W sklepie jest tłok. W mieście pada deszcz.",
+            utterances=utterances,
+        )
+
+        self.assertLess(result.breakdown().get("category_story", 0.0), 1.0)
+
+    def test_stream_near_duplicate_clutches_are_not_repeated(self):
+        clutch = "I got four kills in twelve seconds. No way, that actually worked."
+        distinct = "Then the server crashed and the whole chat went silent for a moment."
+        segments = [
+            Segment(0.0, 20.0, clutch),
+            Segment(25.0, 45.0, distinct),
+            Segment(50.0, 70.0, clutch),
+        ]
+        settings = FinderSettings(min_seconds=15.0, max_seconds=25.0, top_k=2)
+
+        candidates = ClipFinder(settings=settings).find(segments, language="en")
+
+        self.assertEqual(len(candidates), 2)
+        self.assertEqual(sum(1 for candidate in candidates if "four kills" in candidate.transcript), 1)
 
 
 if __name__ == "__main__":

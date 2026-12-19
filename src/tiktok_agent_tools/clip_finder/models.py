@@ -50,6 +50,8 @@ class CandidateWindow:
     text: str
     hook: str
     utterances: list[Utterance]
+    prev_text: str | None = None
+    next_text: str | None = None
 
     @property
     def duration(self) -> float:
