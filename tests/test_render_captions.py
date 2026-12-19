@@ -1,6 +1,9 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
-from tiktok_agent_tools.render.captions import word_segments_to_ass
+from tiktok_agent_tools.render.captions import transcription_json_to_ass, word_segments_to_ass
 
 
 class WordCaptionTests(unittest.TestCase):
@@ -26,6 +29,39 @@ class WordCaptionTests(unittest.TestCase):
         )
 
         self.assertIn(r"\{\\an8\}Hi", ass)
+
+    def test_transcription_json_is_loaded_and_clipped_to_render_range(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            transcript_path = Path(temp_dir) / "transcript.json"
+            transcript_path.write_text(json.dumps({
+                "segments": [{
+                    "words": [
+                        {"start": 4.5, "end": 5.0, "text": "outside"},
+                        {"start": 5.0, "end": 5.4, "text": "Hello"},
+                        {"start": 5.6, "end": 6.0, "text": "there"},
+                        {"start": 6.1, "end": 6.5, "text": "later"},
+                    ]
+                }]
+            }), encoding="utf-8")
+
+            ass = transcription_json_to_ass(
+                transcript_path, clip_start=5.0, clip_end=6.0
+            )
+
+        self.assertIn(r"{\\kt0}{\\k40}Hello", ass)
+        self.assertIn(r"{\\kt60}{\\k40}there", ass)
+        self.assertNotIn("outside", ass)
+        self.assertNotIn("later", ass)
+        self.assertIn("Dialogue: 0,0:00:00.00,0:00:01.00", ass)
+
+    def test_invalid_transcription_json_shape_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            transcript_path = Path(temp_dir) / "transcript.json"
+            transcript_path.write_text('{"text": "missing segments"}', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "segments"):
+                transcription_json_to_ass(
+                    transcript_path, clip_start=0.0, clip_end=2.0
+                )
 
     def test_overlapping_word_timestamps_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "must not overlap"):
