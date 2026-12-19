@@ -1,13 +1,40 @@
-# tiktok-agent-tools
+# ZENTRYX AI — tiktok-agent-tools
 
-Zestaw darmowych narzędzi (Windows, CPU) do przygotowywania krótkich filmów TikTok 9:16 bez watermarków.
+**ZENTRYX AI** to rozwijany, lokalny asystent do przerabiania długich nagrań na krótkie materiały wideo (TikTok, Reels, Shorts). Ma pomóc przejść od surowego nagrania do wybranych fragmentów, pionowego klipu z napisami i materiałów tekstowych do publikacji — bez obowiązkowego płatnego API, chmury ani GPU.
 
-## Cel
-- Wyszukiwanie/import legalnych materiałów źródłowych.
-- Wybór ciekawych fragmentów (hook w pierwszych 1–3 s).
-- Montaż pionowy 9:16 z napisami.
-- Przygotowanie paczki publikacyjnej (wideo + opis + hashtagi + raport).
-- Obsługa kampanii z różnych platform (np. Whop i inne) — bez ograniczenia do jednego kraju/języka.
+Projekt jest budowany przede wszystkim pod Windows i słabsze komputery z CPU. Nazwa repozytorium pozostała techniczna; docelowym produktem jest ZENTRYX AI.
+
+## Do czego ma służyć ZENTRYX AI
+
+Użytkownik wskazuje własne nagranie lub materiał, do którego ma prawa. ZENTRYX analizuje transkrypcję, proponuje fragmenty, pomaga przygotować pionowy montaż i generuje dane potrzebne do publikacji. Docelowy przepływ wygląda tak:
+
+1. **Import materiału** — przyjęcie lokalnego pliku wideo.
+2. **Transkrypcja** — rozpoznanie mowy, języka i znaczników czasu; eksport tekstu do JSON/SRT.
+3. **AI Clip Finder** — wyszukanie samodzielnych, ciekawych momentów: mocnego początku, pytania z odpowiedzią, puenty, zaskoczenia, konfliktu, humoru lub rozwiązania historii. Wynik zawiera punktację i uzasadnienie, żeby można było ocenić wybór.
+4. **Kadrowanie 9:16** — przygotowanie pionowego obrazu. Docelowo kadr ma podążać za istotną osobą lub elementem zamiast zawsze ucinać środek obrazu.
+5. **Napisy** — dodanie SRT/ASS, w tym napisów karaoke podświetlających aktualnie wypowiadane słowo, jeśli transkrypcja ma timestampy słów.
+6. **Render** — wycięcie wskazanego fragmentu i eksport MP4 w formacie pionowym.
+7. **Metadane** — przygotowanie tytułu, podsumowania, hooka i propozycji tekstu/hashtagów na podstawie treści klipu.
+8. **Kontrola jakości** — sprawdzenie parametrów pliku i przygotowanie materiału do ręcznej weryfikacji przed publikacją.
+
+To jest docelowy kierunek produktu, a nie deklaracja, że wszystkie kroki są już w pełni zautomatyzowane. Aktualny stan i ograniczenia poszczególnych modułów opisano niżej.
+
+## Smart Zoom i inteligentne kadrowanie
+
+Smart Zoom ma rozwiązać problem poziomych nagrań przerabianych na pionowe 9:16. Zamiast trzymać kadr na środku, system ma utrzymywać ważny obiekt w polu widzenia, płynnie przesuwać kadr i przybliżać obraz, kiedy ma to sens.
+
+W repozytorium istnieje już **planner Smart Zoom**: przyjmuje punkty zainteresowania z pozycją, czasem, pewnością detekcji i ważnością, a następnie wylicza stabilne okna kadru z limitem zoomu i wygładzaniem ruchu. Jest też opcjonalny moduł wykrywania twarzy YuNet/OpenCV, który potrafi wskazać twarz na pojedynczej klatce i zaplanować statyczny pionowy crop.
+
+**Ważne: Smart Zoom nie jest jeszcze kompletnym, automatycznym śledzeniem ani częścią końcowego renderowania FFmpeg.** Sam planner nie wykrywa obiektów. Nie rozpoznaje jeszcze samodzielnie celownika, przeciwników, minimapy ani ważnych zdarzeń w gameplayu. Do tego potrzebny jest detektor/tracker, a następnie integracja animowanego kadru z rendererem. Szczegóły: [docs/SMART_ZOOM.md](docs/SMART_ZOOM.md) i [docs/ETAP4_FACE_FRAMING.md](docs/ETAP4_FACE_FRAMING.md).
+
+## Czym ZENTRYX nie jest (jeszcze)
+
+- Nie jest obecnie bezobsługowym botem, który sam pobiera dowolne filmy z internetu i publikuje je na TikToku.
+- Nie publikuje automatycznie na kontach społecznościowych ani nie przechowuje haseł/sesji.
+- Clip Finder używa obecnie heurystyk tekstowych, a nie pełnego modelu rozumiejącego obraz, głos i kontekst.
+- Nie ma jeszcze kompletnego śledzenia aktywnego mówcy ani obiektów w czasie.
+- Propozycje metadanych wymagają sprawdzenia; nie są gwarancją viralowego wyniku.
+
 
 ## Priorytety projektu
 - **Windows + CPU** (bez wymagania GPU).
