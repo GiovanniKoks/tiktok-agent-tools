@@ -20,7 +20,12 @@ def _filter_path(path: Path) -> str:
 def build_video_filter(width: int = 1080, height: int = 1920, subtitles: Path | None = None, crop_filter: str | None = None) -> str:
     if width <= 0 or height <= 0 or width % 2 or height % 2:
         raise ValueError("Output dimensions must be positive even numbers.")
-    if crop_filter is not None:\n        if not crop_filter.startswith("crop="):\n            raise ValueError("crop_filter must be a complete FFmpeg crop filter.")\n        filters = [crop_filter, f"scale={width}:{height}:flags=lanczos", "setsar=1"]\n    else:\n        filters = [f"scale={width}:{height}:flags=lanczos:force_original_aspect_ratio=increase", f"crop={width}:{height}", "setsar=1"]
+    if crop_filter is not None:
+        if not crop_filter.startswith("crop="):
+            raise ValueError("crop_filter must be a complete FFmpeg crop filter.")
+        filters = [crop_filter, f"scale={width}:{height}:flags=lanczos", "setsar=1"]
+    else:
+        filters = [f"scale={width}:{height}:flags=lanczos:force_original_aspect_ratio=increase", f"crop={width}:{height}", "setsar=1"]
     if subtitles is not None:
         if not subtitles.is_file():
             raise FileNotFoundError(f"Subtitle file not found: {subtitles}")
@@ -42,6 +47,7 @@ def render_clip(
     crf: int = 18,
     overwrite: bool = False,
     ffmpeg: str = "ffmpeg",
+    crop_filter: str | None = None,
 ) -> Path:
     source = Path(input_path)
     target = Path(output_path)
