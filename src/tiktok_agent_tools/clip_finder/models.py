@@ -37,6 +37,7 @@ class Utterance:
     text: str
     segment_indices: list[int] = field(default_factory=list)
     sentence_count: int = 1
+    timestamps_approximate: bool = False
 
     @property
     def duration(self) -> float:
@@ -93,7 +94,6 @@ class ClipCandidate:
     audio_signals_used: bool = False
 
     def to_dict(self) -> dict[str, Any]:
-        """Public JSON row: exactly the Etap 2 contract fields."""
         return {
             "start": round(float(self.start), 3),
             "end": round(float(self.end), 3),
