@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import math
 from typing import Any
 
 
@@ -123,9 +124,28 @@ class FinderSettings:
     similarity_threshold: float = 0.78
 
     def __post_init__(self) -> None:
+        numeric = {
+            "min_seconds": self.min_seconds,
+            "max_seconds": self.max_seconds,
+            "hook_seconds": self.hook_seconds,
+            "max_gap_seconds": self.max_gap_seconds,
+            "overlap_ratio": self.overlap_ratio,
+            "similarity_threshold": self.similarity_threshold,
+        }
+        for name, value in numeric.items():
+            try:
+                finite = math.isfinite(float(value))
+            except (TypeError, ValueError, OverflowError):
+                finite = False
+            if not finite:
+                raise ValueError(f"{name} must be a finite number.")
+        try:
+            top_k = int(self.top_k)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError("top_k must be a finite integer.") from exc
         self.min_seconds = max(1.0, float(self.min_seconds))
         self.max_seconds = max(self.min_seconds, float(self.max_seconds))
-        self.top_k = max(1, int(self.top_k))
+        self.top_k = max(1, top_k)
         self.hook_seconds = max(0.5, float(self.hook_seconds))
         self.max_gap_seconds = max(0.0, float(self.max_gap_seconds))
         self.overlap_ratio = min(1.0, max(0.0, float(self.overlap_ratio)))
