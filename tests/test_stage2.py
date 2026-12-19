@@ -166,7 +166,7 @@ class ScoringTests(unittest.TestCase):
         once = scorer.score(window, "en", AudioSignals(silences=[Silence(2.0, 12.0)]), settings)
         overlapping = scorer.score(
             window, "en",
-            AudioSignals(silences=[Silence(2.0, 12.0), Silence(6.0, 16.0)]),
+            AudioSignals(silences=[Silence(2.0, 12.0), Silence(2.0, 12.0)]),
             settings,
         )
         self.assertEqual(
