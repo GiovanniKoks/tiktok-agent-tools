@@ -18,7 +18,8 @@ class ZentryxApp:
         self.process = None
         self.worker = None
         self.video = tk.StringVar()
-        self.face_model = tk.StringVar()
+        model_default = ROOT / "models" / "face_detection_yunet_2023mar.onnx"
+        self.face_model = tk.StringVar(value=str(model_default) if model_default.is_file() else "")
         self.output = tk.StringVar(value=str(ROOT / "output"))
         self.language = tk.StringVar(value="auto")
         self.count = tk.StringVar(value="15")
