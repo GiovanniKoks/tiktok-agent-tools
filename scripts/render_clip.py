@@ -22,8 +22,8 @@ def main(argv: list[str] | None = None) -> int:
     captions.add_argument("--word-captions-json", help="Etap 1 transcription JSON; generate word-synced ASS captions automatically")
     parser.add_argument("--width", type=int, default=1080)
     parser.add_argument("--height", type=int, default=1920)
-    parser.add_argument("--preset", default="veryfast", choices=["ultrafast", "superfast", "veryfast", "faster", "fast", "medium"])
-    parser.add_argument("--crf", type=int, default=23)
+    parser.add_argument("--preset", default="medium", choices=["ultrafast", "superfast", "veryfast", "faster", "fast", "medium"])
+    parser.add_argument("--crf", type=int, default=18)
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args(argv)
 
