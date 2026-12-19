@@ -87,7 +87,7 @@ def _starts_clean(window: CandidateWindow) -> bool:
     first = window.utterances[0].text
     tokens = words(first)
     # Capitalization and punctuation alone do not prove independence.
-    return len(tokens) >= 5 and (bool(_has_evidence(first)) or len(tokens) >= 8 or bool(re.search(r"\\b(I|we|my|our|the|a|an|this)\\b", first, re.I)))
+    return len(tokens) >= 5 and (bool(_has_evidence(first)) or len(tokens) >= 8 or tokens[0] in _QUESTION_WORDS or bool(re.search(r"\\b(I|we|my|our|the|a|an|this|chat)\\b", first, re.I)))
 
 def _ends_clean(window: CandidateWindow) -> bool:
     if not window.utterances:
