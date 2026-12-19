@@ -140,9 +140,12 @@ class FinderSettings:
             if not finite:
                 raise ValueError(f"{name} must be a finite number.")
         try:
-            top_k = int(self.top_k)
+            top_k_number = float(self.top_k)
         except (TypeError, ValueError, OverflowError) as exc:
             raise ValueError("top_k must be a finite integer.") from exc
+        if not math.isfinite(top_k_number) or not top_k_number.is_integer():
+            raise ValueError("top_k must be a finite integer.")
+        top_k = int(top_k_number)
         self.min_seconds = max(1.0, float(self.min_seconds))
         self.max_seconds = max(self.min_seconds, float(self.max_seconds))
         self.top_k = max(1, top_k)
