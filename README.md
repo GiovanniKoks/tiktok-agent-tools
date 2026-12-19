@@ -86,10 +86,9 @@ Moduł `render.zoom` planuje stabilne okna kadru 9:16 na podstawie punktów zain
 │     ├─ ingest/         # import lokalnych materiałów
 │     ├─ transcribe/     # transkrypcja i napisy (SRT/JSON)
 │     ├─ highlights/     # wybór fragmentów (Etap 1: propozycje)
-│     ├─ clip_finder/    # AI Clip Finder (Etap 2: heurystyka + seam pod model)
+│     ├─ clip_finder/    # AI Clip Finder i metadata.py dla tytułów/podsumowań
 │     ├─ render/         # render 9:16 + napisy (Etap 3)
-│     ├─ metadata/       # opis, hashtagi, hook (Etap 4)
-│     └─ qa/              # kontrola jakości (Etap 5)
+│     └─ qa/             # kontrola jakości (Etap 5)
 ├─ tests/                # testy jednostkowe etapów i fixtures JSON
 ├─ templates/            # szablony opisów/hashtagów
 └─ work/                 # pliki robocze (ignorowane)
