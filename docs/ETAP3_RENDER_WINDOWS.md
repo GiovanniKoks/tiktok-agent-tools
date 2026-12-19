@@ -71,3 +71,25 @@ for scene in detect_scenes("input.mp4"):
 ```
 
 Wykrywanie scen może zwiększyć czas analizy; na słabszym CPU traktuj je jako opcję. Adapter ma testy jednostkowe z mockiem biblioteki — rzeczywiste tempo i trafność trzeba sprawdzić na własnym nagraniu.
+
+## Napisy podświetlające aktualnie wypowiadane słowo
+
+Transkrypcja Etapu 1 zapisuje opcjonalne timestampy słów z faster-whisper. Można z nich wygenerować plik ASS z animacją karaoke (bieżące słowo jest podświetlane), bez zgadywania czasu słów z samych timestampów całych segmentów.
+
+```python
+import json
+from pathlib import Path
+from tiktok_agent_tools.render import word_segments_to_ass
+
+data = json.loads(Path("output/transcript.json").read_text(encoding="utf-8"))
+ass = word_segments_to_ass(
+    data["segments"],
+    clip_start=125.4,
+    clip_end=158.7,
+    width=1080,
+    height=1920,
+)
+Path("output/clip.ass").write_text(ass, encoding="utf-8")
+```
+
+Następnie przekaż plik ASS do renderera przez `--subtitles output/clip.ass`. Zakresy słów są przycinane do klipu i przesuwane na jego lokalną oś czasu. Segmenty bez timestampów słów są pomijane — nie tworzymy pozornie dokładnych timingów. Styl bazowy jest czytelny i można go później rozbudować o różne presety napisów.
