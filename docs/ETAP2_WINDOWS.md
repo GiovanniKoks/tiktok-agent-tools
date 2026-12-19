@@ -5,7 +5,7 @@ Moduł wybiera najlepsze krótkie fragmenty z **transkrypcji z Etapu 1**. Nie tr
 ## Co działa
 
 - Czyta `*.json` z Etapu 1 (`segments` z `start`, `end`, `text`) oraz pole `language`.
-- Buduje wypowiedzi z pełnych zdań, rozdziela zdania w obrębie jednego segmentu i tworzy okna 15–60 s (wartości konfigurowalne).
+- Buduje wypowiedzi z pełnych zdań i tworzy okna 15–60 s (wartości konfigurowalne). Gdy jeden segment Whisper zawiera kilka zdań, ich granice czasowe są szacowane proporcjonalnie do liczby słów — **nie są dokładnymi word-level timestampami**; wynik jest oznaczany jako przybliżony wewnętrznie.
 - Ocenia okna heurystycznie: hook z payoffem, pytanie z odpowiedzią, puentę, rozwiązanie historii, kontrast, zaskoczenie, konflikt, humor i reakcję **w tekście**.
 - Wyjaśnia wybór w polu `reason`; szczegóły są dostępne w Pythonie jako `score_breakdown`.
 - Odrzuca nakładające się i niemal identyczne fragmenty (progi `overlap_ratio`, `similarity_threshold`).
@@ -23,15 +23,15 @@ Kategorie `hook`, `humor`, `emotion`, `surprise`, `story`, `controversy` są **h
 - nie twierdzi, że rozpoznaje emocje z wideo,
 - nie uruchamia jeszcze żadnego modelu AI; ma przygotowany interfejs (`ClipScorer`), żeby później podpiąć lokalny model CPU,
 - traktuje dane audio jako dodatkowy sygnał tylko wtedy, gdy zostanie dostarczony plik JSON,
-- sygnał `audio_reaction` oznacza tylko wzrost głośności przy końcu klipu, nie dowód śmiechu ani emocji.
+- sygnał `audio_reaction` oznacza tylko wzrost głośności przy końcu klipu, nie dowód śmiechu ani emocji. Sygnały głośności mają małą wagę i są neutralną informacją o dynamice.
 
 ## Sygnały jakości (heurystyki)
 
-- **Hook:** pytanie dostaje pełny punkt dopiero, gdy w klipie jest odpowiedź; kontrast z konkretem i bezpośredni zwrot do widza też pomagają.
-- **Puenta:** krótkie domknięcie po dłuższym wstępie, odpowiedź na pytanie w tym samym oknie albo wynik historii.
+- **Hook:** pytanie samo w sobie nie jest hookiem. Potrzebny jest czytelny temat/stawka i konkretny rozwój albo payoff w klipie.
+- **Puenta/rozwiązanie:** odpowiedź, rozwiązanie historii i krótka puenta są oceniane osobno. Samo słowo `won`, `worked` lub `finally` nie wystarcza do uznania rozwiązania.
 - **Samodzielność:** kara za zaczynanie od `he`, `it`, `that` bez wprowadzenia tematu i za kontynuowanie otwartego zdania.
 - **Hype:** `amazing`, `shocking`, `incredible` bez liczby, wyniku albo sygnału audio dostają karę; `wait` bez zwrotu akcji też.
-- **Kategorie:** humor z tekstu lub krótkiej puenty, emocja z osobistych słów, zaskoczenie z kontrastu z konkretem, kontrowersja z konfliktu, historia z sekwencji i rozwiązania.
+- **Kategorie:** wymagają odrębnych sygnałów tekstowych; słabe sygnały nie powinny wymuszać kategorii. Humor i emocja pozostają heurystykami tekstowymi, a nie rozpoznaniem z głosu/twarzy.
 
 ## Uruchomienie
 
@@ -167,7 +167,7 @@ $env:PYTHONPATH = ".\src"
 python -m unittest discover -s tests -v
 ```
 
-Testy Etapu 2 używają przykładowej transkrypcji i sygnałów audio z `tests/fixtures/`; nie wymagają plików wideo, FFmpeg ani `faster-whisper`. Pokrywają m.in. zakres długości, granice zdań, deduplikację, wpływ audio, dokładny kontrakt JSON, nadpisanie języka oraz kompatybilność z API Etapu 1.
+Testy Etapu 2 używają przykładowej transkrypcji i syntetycznych sygnałów audio z `tests/fixtures/`; obejmują też regresje kontekstu, przybliżonych timestampów, pytań bez payoffu, słów-wytrych i kategorii. nie wymagają plików wideo, FFmpeg ani `faster-whisper`. Pokrywają m.in. zakres długości, granice zdań, deduplikację, wpływ audio, dokładny kontrakt JSON, nadpisanie języka oraz kompatybilność z API Etapu 1.
 
 ## Poza zakresem tego etapu
 
