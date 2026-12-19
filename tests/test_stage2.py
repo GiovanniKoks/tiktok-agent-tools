@@ -30,7 +30,7 @@ from tiktok_agent_tools.clip_finder import (
     text_similarity,
 )
 from tiktok_agent_tools.clip_finder.models import CandidateWindow, Utterance
-from tiktok_agent_tools.clip_finder.scoring import build_windows
+from tiktok_agent_tools.clip_finder.scoring import _resolution_in_window, build_windows
 from tiktok_agent_tools.highlights import select_highlights
 from tiktok_agent_tools.transcribe.whisper import Segment
 
