@@ -22,7 +22,7 @@ _HUMOR_MARKERS = {"haha","hehe","hihi","lol","lmao","xd","śmiech","smiech","fun
 _HYPE = {"amazing","incredible","shocking","unbelievable","niesamowite","szokujące"}
 _SURPRISE = {"no way","didn't expect","did not expect","never thought","i can't believe","nie wierzę","nie spodziewałem","nie spodziewałam"}
 _STAKE = {"i quit","i tried","i thought","i failed","i won","i lost","rzuciłem","próbowałem","myślałem"}
-_RESOLUTION = {"turns out","in the end","the reason was","because we","because the","which fixed","we fixed","that is why","the logs showed","okazało się","w końcu","zadziałało","naprawiliśmy","rozwiązaniem było"}
+_RESOLUTION = {"turns out","in the end","the reason was","because we","because the","which fixed","we fixed","that is why","the logs showed","actually worked","that actually worked","okazało się","w końcu","zadziałało","naprawiliśmy","rozwiązaniem było"}
 _HUMOR_PHRASES = {"the joke is","just kidding","that was the plan","i call that","to był żart","ale ze mnie","let's go","lets go","holy","wow"}
 _CONFLICT_PHRASES = {"you are wrong","i disagree","you cheated","that is unfair","nie zgadzam się","to oszustwo"}
 
@@ -243,6 +243,10 @@ class HeuristicScorer:
         if "?" in text or "!" in text: add("punctuation_energy", .01, "interpunkcja zapisana diagnostycznie; nie jest dowodem jakości")
         if answer: add("answer_in_clip", .65, "pytanie otrzymuje odpowiedź lub wyjaśnienie w klipie")
         if resolution: add("resolution", .7, "obecne wyjaśnienie lub domknięcie historii")
+        punchline = _punchline(window, audio_reaction=reaction)
+        if punchline: add("punchline", .8, "krótka puenta po rozwinięciu wypowiedzi")
+        if _phrase_present(text, {"but wait","but then","jednak potem"}):
+            add("narrative_turn", .15, "wykryto jawny zwrot narracji")
         if humor: add("humor_signal", 1.0, "tekst zawiera jawny sygnał żartu/śmiechu; heurystyka")
         if surprise: add("surprise_signal", .9, "zaskoczenie połączone z konkretnym zwrotem")
         if personal: add("emotion_signal", .65, "osobista stawka lub deklaracja; nie analiza głosu/twarzy")
