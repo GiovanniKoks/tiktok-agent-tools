@@ -35,7 +35,8 @@ Renderer FFmpeg generuje klipy 9:16, obsługuje trim i opcjonalne napisy SRT/ASS
 ## Etap 4
 Dodano opcjonalne wykrywanie twarzy YuNet/OpenCV i planowanie kadru 9:16 wokół twarzy. Nie jest to jeszcze śledzenie aktywnego mówcy ani płynny crop w całym filmie. Szczegóły: [docs/ETAP4_FACE_FRAMING.md](docs/ETAP4_FACE_FRAMING.md).
 
-## Smart Zoom (w budowie)\nModuł `render.zoom` planuje stabilne okna kadru 9:16 na podstawie punktów zainteresowania ze znacznikami czasu, z kontrolowanym przybliżeniem i wygładzaniem ruchu. To warstwa planowania — nie wykrywa jeszcze samodzielnie obiektów w gameplayu i nie jest jeszcze podłączona do renderera FFmpeg. Szczegóły: [docs/SMART_ZOOM.md](docs/SMART_ZOOM.md).\n
+## Smart Zoom (w budowie)
+Moduł `render.zoom` planuje stabilne okna kadru 9:16 na podstawie punktów zainteresowania ze znacznikami czasu, z kontrolowanym przybliżeniem i wygładzaniem ruchu. To warstwa planowania — nie wykrywa jeszcze samodzielnie obiektów w gameplayu i nie jest jeszcze podłączona do renderera FFmpeg. Szczegóły: [docs/SMART_ZOOM.md](docs/SMART_ZOOM.md).
 
 ## Struktura (plan)
 ```text
