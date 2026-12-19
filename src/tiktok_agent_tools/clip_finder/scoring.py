@@ -23,7 +23,7 @@ _HYPE = {"amazing","incredible","shocking","unbelievable","niesamowite","szokuj�
 _SURPRISE = {"no way","didn't expect","did not expect","never thought","i can't believe","nie wierzę","nie spodziewałem","nie spodziewałam"}
 _STAKE = {"i quit","i tried","i thought","i failed","i won","i lost","rzuciłem","próbowałem","myślałem"}
 _RESOLUTION = {"turns out","in the end","the reason was","because we","because the","which fixed","we fixed","that is why","the logs showed","okazało się","w końcu","zadziałało","naprawiliśmy","rozwiązaniem było"}
-_HUMOR_PHRASES = {"the joke is","just kidding","that was the plan","i call that","to był żart","ale ze mnie"}
+_HUMOR_PHRASES = {"the joke is","just kidding","that was the plan","i call that","to był żart","ale ze mnie","let's go","lets go","holy","wow"}
 _CONFLICT_PHRASES = {"you are wrong","i disagree","you cheated","that is unfair","nie zgadzam się","to oszustwo"}
 
 def normalize_text(text: str) -> str:
@@ -95,6 +95,8 @@ def _ends_clean(window: CandidateWindow) -> bool:
     last = window.utterances[-1].text
     tokens = words(last)
     if _ends_sentence(last) and len(tokens) >= 4 and tokens[-1] not in _CONTINUATIONS:
+        return True
+    if len(tokens) <= 4 and len(window.utterances) >= 2 and _phrase_present(last, _HUMOR_PHRASES):
         return True
     next_text = normalize_text(window.next_text or "")
     return bool(next_text) and _starts_new_thought(next_text) and len(tokens) >= 5
