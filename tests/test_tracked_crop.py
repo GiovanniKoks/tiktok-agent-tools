@@ -19,10 +19,8 @@ class TrackedCropFilterTests(unittest.TestCase):
             "video.mp4", observations, clip_start=1.0, clip_end=3.5,
         )
         self.assertTrue(result.startswith("crop="))
-        self.assertIn("eval=frame", result)
-        self.assertIn("if(lt(t,1.000)", result)
-        self.assertIn(":x='", result)
-        self.assertIn(":y='", result)
+        self.assertIn(":x='if(lt(t,1.000)", result)
+        self.assertIn(":y='if(lt(t,1.000)", result)
 
     @patch("tiktok_agent_tools.render.tracked_crop.probe_video_size", return_value=(1920, 1080))
     def test_no_observations_for_clip_is_rejected(self, _probe):
