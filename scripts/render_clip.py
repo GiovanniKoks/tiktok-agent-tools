@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from tiktok_agent_tools.console import configure_console_encoding
-from tiktok_agent_tools.render import RenderError, render_clip
+from tiktok_agent_tools.render import RenderError, render_clip, transcription_json_to_ass
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -15,7 +15,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", required=True, help="Output MP4 path")
     parser.add_argument("--start", required=True, type=float, help="Start time in seconds")
     parser.add_argument("--end", required=True, type=float, help="End time in seconds")
-    parser.add_argument("--subtitles", help="Optional SRT subtitle file to burn into the video")
+    captions = parser.add_mutually_exclusive_group()
+    captions.add_argument("--subtitles", help="Optional SRT/ASS subtitle file to burn into the video")
+    captions.add_argument("--word-captions-json", help="Etap 1 transcription JSON; generate word-synced ASS captions automatically")
     parser.add_argument("--width", type=int, default=1080)
     parser.add_argument("--height", type=int, default=1920)
     parser.add_argument("--preset", default="veryfast", choices=["ultrafast", "superfast", "veryfast", "faster", "fast", "medium"])
@@ -23,9 +25,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args(argv)
     try:
-        result = render_clip(args.input, args.output, args.start, args.end, subtitles=args.subtitles,
+        subtitle_path = args.subtitles
+        if args.word_captions_json:
+            output_path = Path(args.output)
+            subtitle_path = str(output_path.with_suffix(".ass"))
+            ass = transcription_json_to_ass(
+                args.word_captions_json,
+                clip_start=args.start,
+                clip_end=args.end,
+                width=args.width,
+                height=args.height,
+            )
+            Path(subtitle_path).write_text(ass, encoding="utf-8")
+        result = render_clip(args.input, args.output, args.start, args.end, subtitles=subtitle_path,
             width=args.width, height=args.height, preset=args.preset, crf=args.crf, overwrite=args.overwrite)
-    except (ValueError, FileNotFoundError, FileExistsError, RenderError) as exc:
+    except (ValueError, FileNotFoundError, FileExistsError, FileExistsError, RenderError) as exc:
         print(f"[RENDER ERROR] {exc}", file=sys.stderr)
         return 2
     print(f"Rendered: {result}")
