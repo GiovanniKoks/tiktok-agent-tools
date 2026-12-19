@@ -64,8 +64,9 @@ def _question_in_window(window: CandidateWindow) -> bool:
     return any(_is_question(u.text) for u in window.utterances[:2])
 
 def _resolution_in_window(window: CandidateWindow) -> bool:
-    if len(window.utterances) < 2:
+    if not window.utterances:
         return False
+    # A single Whisper utterance can contain several complete sentences.
     tail = " ".join(u.text for u in window.utterances[-2:])
     # A bare outcome verb is not a resolution; require explanatory/causal context.
     return _phrase_present(tail, _RESOLUTION) or (_has_evidence(tail) and any(w in words(tail) for w in {"because","after","therefore","więc","ponieważ"}))
@@ -267,7 +268,9 @@ class HeuristicScorer:
         category = max(scores, key=scores.get)
         if scores[category] == 0:
             category = "story"
-        add("category_" + category, scores[category], "dominujący sygnał kategorii: " + category)
+            add("category_story", .01, "brak dominującej kategorii; neutralna etykieta domyślna")
+        else:
+            add("category_" + category, scores[category], "dominujący sygnał kategorii: " + category)
         score = max(0.0, min(10.0, 3.0 + sum(item.value for item in c)))
         reasons = [item.reason for item in sorted(c, key=lambda x: x.value, reverse=True) if item.value > 0]
         reason = "; ".join(reasons[:4]) or "brak mocnego sygnału jakości; wymaga ręcznej oceny"
