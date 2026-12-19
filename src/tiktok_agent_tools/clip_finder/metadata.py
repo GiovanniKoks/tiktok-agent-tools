@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 
 _WORDS = re.compile(r"[A-Za-z0-9][A-Za-z0-9'’-]*")
-_SENTENCES = re.compile(r"(?<=[.!?])\\s+")
+_SENTENCES = re.compile(r"(?<=[.!?])\s+")
 
 
 def build_clip_metadata(transcript: str, language: str) -> tuple[str, str, str]:
@@ -15,7 +15,7 @@ def build_clip_metadata(transcript: str, language: str) -> tuple[str, str, str]:
     # A deterministic English-only extractive baseline. Non-English transcripts
     # keep a neutral title until a real local translation model is integrated.
     english = (language or "").lower().startswith("en")
-    sentences = [s.strip(" \\t-") for s in _SENTENCES.split(clean) if s.strip()]
+    sentences = [s.strip(" \t-") for s in _SENTENCES.split(clean) if s.strip()]
     first = sentences[0] if sentences else clean
     words = _WORDS.findall(first)
     if english and words:
