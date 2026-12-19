@@ -31,8 +31,8 @@ W aplikacji desktopowej wskaż plik ONNX w polu **Model twarzy (opcjonalnie)**. 
 1. Próbkuje film co 0,5 sekundy.
 2. YuNet wykrywa twarze co kilka próbek.
 3. Optical flow śledzi wybraną twarz pomiędzy detekcjami.
-4. Planner wygładza pozycję i rozmiar kadru.
-5. FFmpeg interpoluje crop klatka po klatce i skaluje go do 1080×1920.
+4. Planner wygładza pozycję kadru i wyznacza stały rozmiar przybliżenia dla klipu.
+5. FFmpeg interpoluje pozycję crop klatka po klatce i skaluje obraz do 1080×1920. W tej wersji ruch kadru jest dynamiczny, a poziom zoomu pozostaje stały w obrębie pojedynczego klipu.
 6. Jeśli nie ma detekcji dla danego klipu, pipeline wraca do centralnego kadru i kontynuuje render.
 
 ## Ograniczenia
