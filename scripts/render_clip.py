@@ -38,6 +38,8 @@ def main(argv: list[str] | None = None) -> int:
                 width=args.width,
                 height=args.height,
             )
+            if "Dialogue:" not in ass:
+                raise ValueError("Transcription JSON contains no valid word timestamps for this clip.")
             Path(subtitle_path).write_text(ass, encoding="utf-8")
         result = render_clip(args.input, args.output, args.start, args.end, subtitles=subtitle_path,
             width=args.width, height=args.height, preset=args.preset, crf=args.crf, overwrite=args.overwrite)
