@@ -3,8 +3,8 @@ from __future__ import annotations
 import re
 
 # Python's Unicode-aware character classes preserve accented and non-Latin words.
-_WORDS = re.compile(r"[^\\W_][\\w'’-]*", re.UNICODE)
-_SENTENCES = re.compile(r"(?<=[.!?])\\s+")
+_WORDS = re.compile(r"[^\W_][\w'’-]*", re.UNICODE)
+_SENTENCES = re.compile(r"(?<=[.!?])\s+")
 
 
 def _truncate_at_word_boundary(value: str, limit: int) -> str:
@@ -22,7 +22,7 @@ def build_clip_metadata(transcript: str, language: str) -> tuple[str, str, str]:
         return "Clip highlight", "No transcript available.", "low"
 
     # Keep the source language. This is extraction, not translation or summarization.
-    sentences = [s.strip(" \\t-") for s in _SENTENCES.split(clean) if s.strip()]
+    sentences = [s.strip(" \t-") for s in _SENTENCES.split(clean) if s.strip()]
     first = sentences[0] if sentences else clean
     words = _WORDS.findall(first)
     if words:
