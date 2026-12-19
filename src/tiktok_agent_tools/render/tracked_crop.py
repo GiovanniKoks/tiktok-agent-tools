@@ -28,19 +28,23 @@ def probe_video_size(path: str | Path, ffprobe: str = "ffprobe") -> tuple[int, i
 
 
 def _piecewise_expression(times: list[float], values: list[float]) -> str:
+    """Create a bounded, piecewise-linear FFmpeg expression for crop x/y."""
     if not times or len(times) != len(values):
         raise ValueError("At least one matching timestamp/value pair is required.")
+    if any(not math.isfinite(value) for value in (*times, *values)):
+        raise ValueError("Crop timestamps and coordinates must be finite.")
+    if any(times[index] >= times[index + 1] for index in range(len(times) - 1)):
+        raise ValueError("Crop timestamps must be strictly increasing.")
     if len(times) == 1:
         return f"{values[0]:.3f}"
     expression = f"{values[-1]:.3f}"
     for index in range(len(times) - 2, -1, -1):
         t0, t1 = times[index], times[index + 1]
         v0, v1 = values[index], values[index + 1]
-        if t1 <= t0:
-            continue
         interpolation = f"({v0:.3f}+({v1-v0:.3f})*(t-{t0:.3f})/{t1-t0:.3f})"
         expression = f"if(lt(t,{t1:.3f}),{interpolation},{expression})"
-    return expression
+    # Do not extrapolate the first motion segment backwards before its sample.
+    return f"if(lt(t,{times[0]:.3f}),{values[0]:.3f},{expression})"
 
 
 def build_tracked_crop_filter(
@@ -67,6 +71,8 @@ def build_tracked_crop_filter(
         raise ValueError("Output dimensions must be positive even numbers.")
     if not math.isfinite(max_zoom) or not 1 <= max_zoom <= 3:
         raise ValueError("max_zoom must be finite and between 1 and 3.")
+    if not math.isfinite(smoothing) or not 0 < smoothing <= 1:
+        raise ValueError("smoothing must be finite and in (0, 1].")
     source_width, source_height = probe_video_size(video_path)
     selected = [
         FocusObservation(
