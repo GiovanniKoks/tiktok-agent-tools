@@ -54,7 +54,7 @@ Decyzja i plan integracji Open Clipper, PySceneDetect oraz ocena Cutroom/ClippyM
 │     ├─ render/         # render 9:16 + napisy (Etap 3)
 │     ├─ metadata/       # opis, hashtagi, hook (Etap 4)
 │     └─ qa/              # kontrola jakości (Etap 5)
-├─ tests/                # testy Etapu 1 i Etapu 2 + fixtures JSON
+├─ tests/                # testy Etapów 1–3 + fixtures JSON
 ├─ templates/            # szablony opisów/hashtagów
 └─ work/                 # pliki robocze (ignorowane)
 ```
