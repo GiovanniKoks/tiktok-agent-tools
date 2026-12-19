@@ -92,4 +92,4 @@ ass = word_segments_to_ass(
 Path("output/clip.ass").write_text(ass, encoding="utf-8")
 ```
 
-Następnie przekaż plik ASS do renderera przez `--subtitles output/clip.ass`. Zakresy słów są przycinane do klipu i przesuwane na jego lokalną oś czasu. Segmenty bez timestampów słów są pomijane — nie tworzymy pozornie dokładnych timingów. Styl bazowy jest czytelny i można go później rozbudować o różne presety napisów.
+Następnie przekaż plik ASS do renderera przez `--subtitles output/clip.ass`. Zakresy słów są przycinane do klipu i przesuwane na jego lokalną oś czasu. Segmenty bez timestampów słów są pomijane — nie tworzymy pozornie dokładnych timingów. Jeśli w wybranym zakresie nie ma żadnych poprawnych timestampów słów, CLI przerwie pracę z czytelnym błędem zamiast renderować klip bez napisów. Styl bazowy jest czytelny i można go później rozbudować o różne presety napisów.
