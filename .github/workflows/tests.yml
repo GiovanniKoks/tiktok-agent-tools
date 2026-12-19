@@ -7,13 +7,19 @@ on:
       - feat/etap-2-ai-clip-finder
       - feat/etap-3-render-main
       - feat/etap-5-clip-quality-check
+      - ci/windows-python-tests
   pull_request:
     branches:
       - main
 
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    name: Python tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

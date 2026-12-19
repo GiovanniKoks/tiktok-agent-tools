@@ -3,10 +3,12 @@ from __future__ import annotations
 import argparse
 import sys
 
+from tiktok_agent_tools.console import configure_console_encoding
 from tiktok_agent_tools.qa import QAUnavailable, inspect_clip
 
 
 def main(argv: list[str] | None = None) -> int:
+    configure_console_encoding()
     parser = argparse.ArgumentParser(description="Check rendered MP4 metadata with local ffprobe.")
     parser.add_argument("--input", required=True, help="Rendered video path")
     parser.add_argument("--width", type=int, default=1080)

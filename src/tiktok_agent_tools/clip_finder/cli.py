@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 from ..config import ConfigError, load_config
+from ..console import configure_console_encoding
 from .finder import ClipFinder
 from .io import ClipFinderInputError, candidates_to_json, load_audio_signals, load_transcript, write_json
 from .models import FinderSettings
@@ -55,6 +56,7 @@ def _settings_from_args(args: argparse.Namespace) -> FinderSettings:
 
 
 def main(argv: list[str] | None = None) -> int:
+    configure_console_encoding()
     args = parse_args(argv)
     try:
         settings = _settings_from_args(args)
