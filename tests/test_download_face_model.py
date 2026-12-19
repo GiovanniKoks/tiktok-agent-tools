@@ -28,6 +28,7 @@ class DownloadFaceModelTests(unittest.TestCase):
             target.write_bytes(b"keep me")
             response = MagicMock()
             response.read.side_effect = [payload, b""]
+            response.__enter__.return_value = response
             with patch("scripts.download_face_model.MODEL_SIZE", len(payload)), patch(
                 "scripts.download_face_model.MODEL_SHA256", "0" * 64
             ), patch("scripts.download_face_model.urlopen", return_value=response):
