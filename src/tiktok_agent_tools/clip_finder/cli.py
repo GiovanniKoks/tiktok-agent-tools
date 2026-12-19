@@ -41,7 +41,7 @@ def _settings_from_args(args: argparse.Namespace) -> FinderSettings:
             h = cfg.highlights
             values["min_seconds"] = float(h.get("min_seconds", 15.0))
             values["max_seconds"] = float(h.get("max_seconds", 60.0))
-            values["top_k"] = int(h.get("target_clips_per_day", 3))
+            values["top_k"] = h.get("target_clips_per_day", 3)
         except ConfigError as e:
             raise ClipFinderInputError(f"Cannot load config: {e}") from e
 
@@ -71,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
             audio_signals_used=audio.available,
         )
         output = write_json(args.output, payload)
-    except (ClipFinderInputError, ConfigError, OSError) as e:
+    except (ClipFinderInputError, ConfigError, OSError, ValueError) as e:
         eprint(f"[CLIP FINDER ERROR] {e}")
         return 2
 
