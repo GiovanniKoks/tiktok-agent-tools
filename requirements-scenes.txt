@@ -1,0 +1,3 @@
+# Optional local scene-boundary detection (BSD-3-Clause PySceneDetect)
+# Installs OpenCV headless rather than GUI packages.
+scenedetect-headless>=0.7.4,<0.8
