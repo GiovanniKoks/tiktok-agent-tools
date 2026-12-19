@@ -59,6 +59,25 @@ class ClipQATests(unittest.TestCase):
         with self.assertRaises(ValueError):
             inspect_clip(self.video, expected_duration=float("inf"))
 
+    def test_non_object_json_is_reported_as_unavailable(self):
+        which, run = self.probe(["not", "an", "object"])
+        with which, run:
+            with self.assertRaisesRegex(QAUnavailable, "expected an object"):
+                inspect_clip(self.video)
+
+    def test_invalid_stream_entry_is_reported_as_unavailable(self):
+        which, run = self.probe({"streams": ["invalid"], "format": {"duration": "5"}})
+        with which, run:
+            with self.assertRaisesRegex(QAUnavailable, "stream entry"):
+                inspect_clip(self.video)
+
+    def test_ffprobe_os_error_is_reported_as_unavailable(self):
+        with patch("tiktok_agent_tools.qa.clip.shutil.which", return_value="/usr/bin/ffprobe"), patch(
+            "tiktok_agent_tools.qa.clip.subprocess.run", side_effect=OSError("executable disappeared")
+        ):
+            with self.assertRaisesRegex(QAUnavailable, "executable disappeared"):
+                inspect_clip(self.video)
+
 
 if __name__ == "__main__":
     unittest.main()
