@@ -40,6 +40,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--preset",
                         choices=["ultrafast", "superfast", "veryfast", "faster", "fast", "medium"])
     parser.add_argument("--crf", type=int)
+    parser.add_argument("--face-model", help="Optional local YuNet ONNX model path for tracked 9:16 framing.")
     return parser.parse_args(argv)
 
 
@@ -64,7 +65,18 @@ def _segments_from_json(path: Path) -> tuple[list[Segment], str]:
 
 
 def _render_candidate(source: Path, transcript_json: Path, transcript_srt: Path,
-                      candidate, target: Path, args: argparse.Namespace) -> dict:
+                      candidate, target: Path, args: argparse.Namespace,
+                      tracking_observations=None) -> dict:
+    crop_filter = None
+    if tracking_observations:
+        try:
+            from tiktok_agent_tools.render.tracked_crop import build_tracked_crop_filter
+            crop_filter = build_tracked_crop_filter(
+                source, tracking_observations, clip_start=candidate.start,
+                clip_end=candidate.end, output_width=args.width, output_height=args.height,
+            )
+        except (ValueError, RuntimeError, OSError) as exc:
+            print(f"      [FRAMING] tracked crop unavailable; using center crop: {exc}")
     if target.exists() and not args.overwrite:
         raise FileExistsError(f"Output already exists: {target}. Use --overwrite to replace it.")
     # Prefer word-synchronised karaoke captions. Fall back to segment-level SRT
@@ -90,7 +102,7 @@ def _render_candidate(source: Path, transcript_json: Path, transcript_srt: Path,
             rendered = render_clip(
                 source, target, candidate.start, candidate.end, subtitles=temp_ass,
                 width=args.width, height=args.height, preset=args.preset, crf=args.crf,
-                overwrite=args.overwrite,
+                overwrite=args.overwrite, crop_filter=crop_filter,
             )
             os.replace(temp_ass, sidecar)
         finally:
@@ -261,12 +273,28 @@ def main(argv: list[str] | None = None) -> int:
                 "clips": [],
             })
             print(f"  {source.name}: transcript OK | candidates: {len(candidates)}")
+            tracking_observations = None
+            if args.face_model and not args.skip_render:
+                try:
+                    from tiktok_agent_tools.render import track_faces_in_video
+                    print("  [FRAMING] Detecting and tracking faces for smart 9:16 framing…")
+                    tracking_observations = track_faces_in_video(
+                        source, args.face_model, sample_interval=0.4, detect_every=4,
+                        max_samples=3000,
+                    )
+                    print(f"  [FRAMING] Tracking observations: {len(tracking_observations)}")
+                    record["framing"] = "face_tracking" if tracking_observations else "center_crop_fallback"
+                except Exception as exc:
+                    print(f"  [FRAMING] Face tracking unavailable; using center crop: {exc}")
+                    record["framing"] = "center_crop_fallback"
+            else:
+                record["framing"] = "center_crop"
 
             if not args.skip_render:
                 for index, candidate in enumerate(candidates, start=1):
                     filename = f"clip_{index:02d}_{int(candidate.start):04d}s.mp4"
                     target = video_dir / "clips" / filename
-                    rendered = _render_candidate(source, transcript_json, transcript_srt, candidate, target, args)
+                    rendered = _render_candidate(source, transcript_json, transcript_srt, candidate, target, args, tracking_observations)
                     clip_record = {
                         "index": index,
                         "start": candidate.start,
