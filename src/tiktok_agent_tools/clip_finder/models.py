@@ -92,6 +92,7 @@ class ClipCandidate:
     reasons: list[str] = field(default_factory=list)
     score_breakdown: dict[str, float] = field(default_factory=dict)
     audio_signals_used: bool = False
+    timestamps_approximate: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -104,6 +105,10 @@ class ClipCandidate:
             "reason": self.reason,
             "transcript": self.transcript,
             "language": self.language,
+            "reasons": list(self.reasons),
+            "score_breakdown": dict(self.score_breakdown),
+            "audio_signals_used": bool(self.audio_signals_used),
+            "timestamps_approximate": bool(self.timestamps_approximate),
         }
 
 
