@@ -30,6 +30,7 @@ from tiktok_agent_tools.clip_finder import (
     text_similarity,
 )
 from tiktok_agent_tools.clip_finder.models import CandidateWindow, Utterance
+from tiktok_agent_tools.clip_finder.io import ClipFinderInputError
 from tiktok_agent_tools.clip_finder.scoring import _resolution_in_window, build_windows
 from tiktok_agent_tools.highlights import select_highlights
 from tiktok_agent_tools.transcribe.whisper import Segment
@@ -53,6 +54,19 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
 
 class SettingsTests(unittest.TestCase):
+    def test_non_finite_settings_are_rejected(self):
+        for name in ("min_seconds", "max_seconds", "hook_seconds", "max_gap_seconds", "overlap_ratio", "similarity_threshold"):
+            for value in (float("nan"), float("inf"), float("-inf")):
+                with self.subTest(name=name, value=value):
+                    with self.assertRaises(ValueError):
+                        FinderSettings(**{name: value})
+
+    def test_non_finite_top_k_is_rejected(self):
+        for value in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    FinderSettings(top_k=value)
+
     def test_settings_are_clamped(self):
         settings = FinderSettings(
             min_seconds=0.2,
@@ -497,6 +511,55 @@ class SecondAuditRegressionTests(unittest.TestCase):
         result = HeuristicScorer().score(self._window("The server is always running. The result is displayed on the screen."), "en", AudioSignals(), FinderSettings())
         self.assertNotEqual(result.category, "controversy")
         self.assertNotIn("controversy_signal", result.breakdown())
+
+
+class StrictInputValidationTests(unittest.TestCase):
+    def _write_json(self, root, name, payload):
+        path = Path(root) / name
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        return path
+
+    def test_audio_signals_reject_non_list_collections(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = self._write_json(td, "audio.json", {"silences": {"start": 1, "end": 2}})
+            with self.assertRaisesRegex(ClipFinderInputError, "silences.*list"):
+                load_audio_signals(path)
+
+    def test_audio_signals_reject_malformed_entries_instead_of_ignoring(self):
+        cases = [
+            {"silences": [{"start": 1}]},
+            {"silences": ["bad"]},
+            {"silences": [{"start": 3, "end": 2}]},
+            {"silences": [{"start": -1, "end": 2}]},
+            {"volume": [{"time": 1}]},
+            {"volume": [{"time": -1, "level": 0.5}]},
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            for index, payload in enumerate(cases):
+                with self.subTest(payload=payload):
+                    path = self._write_json(td, f"audio-{index}.json", payload)
+                    with self.assertRaises(ClipFinderInputError):
+                        load_audio_signals(path)
+
+    def test_audio_signals_accept_valid_and_empty_optional_fields(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = self._write_json(td, "audio.json", {
+                "silences": [{"start": 1, "end": 2}],
+                "volume": [{"time": 1.5, "level": 0.8}],
+            })
+            signals = load_audio_signals(path)
+            self.assertEqual(len(signals.silences), 1)
+            self.assertEqual(len(signals.volume), 1)
+            empty = self._write_json(td, "empty.json", {"silences": None, "volume": None})
+            self.assertFalse(load_audio_signals(empty).available)
+
+    def test_transcript_rejects_negative_timestamps(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = self._write_json(td, "transcript.json", {
+                "segments": [{"start": -0.1, "end": 1, "text": "invalid"}]
+            })
+            with self.assertRaisesRegex(ClipFinderInputError, "non-negative"):
+                load_transcript(path)
 
 
 if __name__ == "__main__":
