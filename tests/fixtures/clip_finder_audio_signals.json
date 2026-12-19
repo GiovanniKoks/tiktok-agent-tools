@@ -1,0 +1,17 @@
+{
+  "silences": [
+    {"start": 13.0, "end": 13.2},
+    {"start": 21.0, "end": 21.2},
+    {"start": 38.0, "end": 38.2}
+  ],
+  "volume": [
+    {"time": 4.0, "level": 0.45},
+    {"time": 10.0, "level": 0.88},
+    {"time": 19.0, "level": 0.52},
+    {"time": 27.0, "level": 0.93},
+    {"time": 34.0, "level": 0.96},
+    {"time": 44.0, "level": 0.81},
+    {"time": 52.0, "level": 0.74},
+    {"time": 60.0, "level": 0.58}
+  ]
+}

@@ -37,6 +37,7 @@ transcription:
   output_formats: ["srt", "json"]
 
 highlights:
+  # Etap 2 (AI Clip Finder): target_clips_per_day = liczba propozycji (top_k).
   target_clips_per_day: 3
   min_seconds: 20
   max_seconds: 45           # długość gotowego klipu (sekundy)
