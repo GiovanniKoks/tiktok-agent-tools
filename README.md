@@ -29,6 +29,12 @@ Szczegóły i przykłady: [`docs/ETAP2_WINDOWS.md`](docs/ETAP2_WINDOWS.md).
 ## Integracje open source
 Decyzja i plan integracji Open Clipper, PySceneDetect oraz ocena Cutroom/ClippyMe: [docs/OPEN_SOURCE_INTEGRATION.md](docs/OPEN_SOURCE_INTEGRATION.md). Integracje pozostają opcjonalne; obecny pipeline działa niezależnie.
 
+## Etap 3
+Renderer FFmpeg generuje klipy 9:16, obsługuje trim i opcjonalne napisy SRT/ASS. Dostępne jest też opcjonalne wykrywanie granic scen. Szczegóły: [docs/ETAP3_RENDER_WINDOWS.md](docs/ETAP3_RENDER_WINDOWS.md).
+
+## Etap 4
+Dodano opcjonalne wykrywanie twarzy YuNet/OpenCV i planowanie kadru 9:16 wokół twarzy. Nie jest to jeszcze śledzenie aktywnego mówcy ani płynny crop w całym filmie. Szczegóły: [docs/ETAP4_FACE_FRAMING.md](docs/ETAP4_FACE_FRAMING.md).
+
 ## Struktura (plan)
 ```text
 .

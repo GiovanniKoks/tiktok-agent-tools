@@ -1,6 +1,7 @@
 from .captions import word_segments_to_ass
 from .ffmpeg import RenderError, build_video_filter, render_clip
 from .scenes import SceneBoundary, SceneDetectionUnavailable, detect_scenes
+from .faces import CropWindow, DetectedFace, FaceDetectionUnavailable, detect_faces, plan_vertical_crop
 
 __all__ = [
     "RenderError",
@@ -10,4 +11,9 @@ __all__ = [
     "SceneBoundary",
     "SceneDetectionUnavailable",
     "detect_scenes",
+    "CropWindow",
+    "DetectedFace",
+    "FaceDetectionUnavailable",
+    "detect_faces",
+    "plan_vertical_crop",
 ]
