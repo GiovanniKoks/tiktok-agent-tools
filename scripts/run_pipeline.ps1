@@ -20,6 +20,12 @@ $flagMap = @{
   "-TopK" = "--top-k"
   "-NoCopy" = "--no-copy"
   "-SkipTranscription" = "--skip-transcription"
+  "-SkipRender" = "--skip-render"
+  "-Overwrite" = "--overwrite"
+  "-Width" = "--width"
+  "-Height" = "--height"
+  "-Preset" = "--preset"
+  "-Crf" = "--crf"
 }
 
 $cliArgs = @()
@@ -31,4 +37,4 @@ foreach ($arg in $ArgsList) {
   }
 }
 
-python "$root\scripts\transcribe_local.py" @cliArgs
+python "$root\scripts\run_zentryx.py" @cliArgs
