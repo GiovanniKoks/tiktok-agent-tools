@@ -77,15 +77,18 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         if not parsed:
             continue
         parsed.sort(key=lambda item: (item[0], item[1]))
+        event_start = parsed[0][0] - start_limit
+        event_end = parsed[-1][1] - start_limit
         karaoke: list[str] = []
         previous_end = -math.inf
         for left, right, word_text in parsed:
             if left < previous_end:
                 raise ValueError("Word timestamps must not overlap within a subtitle event.")
+            # \kt anchors each word to its real offset from the event start.
+            # Without it, pauses between words are compressed and later words drift early.
+            word_offset_cs = max(0, int(round((left - parsed[0][0]) * 100)))
             duration_cs = max(1, int(round((right - left) * 100)))
-            karaoke.append(f"{{\\k{duration_cs}}}{_ass_text(word_text)}")
+            karaoke.append(f"{{\\kt{word_offset_cs}}}{{\\k{duration_cs}}}{_ass_text(word_text)}")
             previous_end = right
-        event_start = parsed[0][0] - start_limit
-        event_end = parsed[-1][1] - start_limit
         events.append(f"Dialogue: 0,{_ass_time(event_start)},{_ass_time(event_end)},Default,,0,0,0,,{' '.join(karaoke)}")
     return header + "\n".join(events) + ("\n" if events else "")
