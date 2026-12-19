@@ -71,6 +71,13 @@ class SettingsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "top_k"):
             FinderSettings(top_k=1.5)
 
+    def test_cli_reports_invalid_numeric_settings_without_traceback(self):
+        stderr = io.StringIO()
+        with redirect_stdout(io.StringIO()), redirect_stderr(stderr):
+            code = clip_finder_main(["--transcript", str(FIXTURES / "clip_finder_transcript.json"), "--min-seconds", "nan"])
+        self.assertEqual(code, 2)
+        self.assertIn("[CLIP FINDER ERROR]", stderr.getvalue())
+
     def test_settings_are_clamped(self):
         settings = FinderSettings(
             min_seconds=0.2,
