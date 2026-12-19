@@ -57,7 +57,7 @@ Szczegóły i przykłady: [`docs/ETAP2_WINDOWS.md`](docs/ETAP2_WINDOWS.md).
 Decyzja i plan integracji Open Clipper, PySceneDetect oraz ocena Cutroom/ClippyMe: [docs/OPEN_SOURCE_INTEGRATION.md](docs/OPEN_SOURCE_INTEGRATION.md). Integracje pozostają opcjonalne; obecny pipeline działa niezależnie.
 
 ## Etap 3
-Renderer FFmpeg generuje klipy 9:16, obsługuje trim i opcjonalne napisy SRT/ASS. Dostępne jest też opcjonalne wykrywanie granic scen. Szczegóły: [docs/ETAP3_RENDER_WINDOWS.md](docs/ETAP3_RENDER_WINDOWS.md).
+Renderer FFmpeg generuje klipy 9:16, obsługuje trim i opcjonalne napisy SRT/ASS. Dostępne jest też opcjonalne wykrywanie granic scen. Szczegóły: [docs/ETAP3_RENDER_WINDOWS.md](docs/ETAP3_RENDER_WINDOWS.md). Zintegrowane uruchomienie renderera po transkrypcji i Clip Finder opisano w [docs/ZENTRYX_PIPELINE_WINDOWS.md](docs/ZENTRYX_PIPELINE_WINDOWS.md).
 
 ## Etap 4
 Dodano opcjonalne wykrywanie twarzy YuNet/OpenCV i planowanie kadru 9:16 wokół twarzy. Nie jest to jeszcze śledzenie aktywnego mówcy ani płynny crop w całym filmie. Szczegóły: [docs/ETAP4_FACE_FRAMING.md](docs/ETAP4_FACE_FRAMING.md).
@@ -138,14 +138,14 @@ Moduł `render.zoom` planuje stabilne okna kadru 9:16 na podstawie punktów zain
    ```powershell
    Copy-Item config.example.yaml config.yaml
    ```
-6. Uruchom pipeline:
+6. Uruchom pełny pipeline (transkrypcja → Clip Finder → render 9:16 → QA):
    ```powershell
    .\scripts\run_pipeline.ps1 -Input "C:\Videos\prezentacja.mp4"
    ```
-7. Znajdź najlepsze fragmenty z wygenerowanej transkrypcji JSON:
-   ```powershell
-   .\scripts\run_clip_finder.ps1 -Transcript ".\work\output\transkrypcja.json" -TopK 3
-   ```
+   Wyniki znajdziesz w `output/<nazwa_wideo>/clips/`, a raport zbiorczy w `output/zentryx_manifest.json`. Dokumentacja: [`docs/ZENTRYX_PIPELINE_WINDOWS.md`](docs/ZENTRYX_PIPELINE_WINDOWS.md).
+
+   Jeśli chcesz tylko wygenerować transkrypcję i propozycje bez renderowania, dodaj `-SkipRender`.
+   `-Overwrite` pozwala zastąpić istniejące pliki wynikowe.
 
 ## Język (auto-detect + ręczne ustawienie)
 - **Jedyne źródło ustawień języka:** sekcja `language` w `config.yaml`.
