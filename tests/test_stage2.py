@@ -441,5 +441,45 @@ class AuditRegressionTests(unittest.TestCase):
         self.assertEqual(sum(1 for candidate in candidates if "four kills" in candidate.transcript), 1)
 
 
+
+class SecondAuditRegressionTests(unittest.TestCase):
+    def _window(self, text, prev=None):
+        return CandidateWindow(0.0, 20.0, text, text[:180], [Utterance(0.0, 20.0, text, [0])], prev_text=prev)
+
+    def test_sentence_split_timestamps_are_marked_approximate(self):
+        items = build_utterances(
+            [Segment(0.0, 12.0, "Short. This is a much longer sentence with many more words.")],
+            FinderSettings(min_seconds=1.0, max_seconds=60.0),
+        )
+        self.assertEqual(len(items), 2)
+        self.assertTrue(all(item.timestamps_approximate for item in items))
+
+    def test_context_openers_in_english_and_polish_are_penalized(self):
+        for text in ("It broke again.", "Because the patch was old.", "So we stopped.", "To znowu nie działa.", "Bo aktualizacja była stara.", "Więc przestaliśmy."):
+            result = HeuristicScorer().score(self._window(text, "The previous thought is unfinished"), "en", AudioSignals(), FinderSettings())
+            self.assertIn("context_dependency_penalty", result.breakdown(), text)
+
+    def test_trailing_connector_is_not_a_clean_ending(self):
+        result = HeuristicScorer().score(self._window("The team tried three different fixes because"), "en", AudioSignals(), FinderSettings())
+        self.assertIn("boundary_penalty", result.breakdown())
+
+    def test_clear_question_with_payoff_beats_rhetorical_question(self):
+        scorer = HeuristicScorer()
+        weak = scorer.score(self._window("Why do people always make the same mistake? Nobody knows."), "en", AudioSignals(), FinderSettings())
+        strong = scorer.score(self._window("Why did our game server crash? The logs showed a memory leak, and we fixed it by restarting the service."), "en", AudioSignals(), FinderSettings())
+        self.assertNotIn("hook_signal", weak.breakdown())
+        self.assertIn("hook_signal", strong.breakdown())
+        self.assertGreater(strong.score, weak.score)
+
+    def test_bare_outcome_words_are_not_a_resolution(self):
+        self.assertFalse(_resolution_in_window(self._window("I worked. We won. Finally.")))
+        self.assertTrue(_resolution_in_window(self._window("The match looked lost. We changed strategy, and that is why we won in the final round.")))
+
+    def test_neutral_conflict_word_does_not_force_controversy(self):
+        result = HeuristicScorer().score(self._window("The server is always running. The result is displayed on the screen."), "en", AudioSignals(), FinderSettings())
+        self.assertNotEqual(result.category, "controversy")
+        self.assertNotIn("controversy_signal", result.breakdown())
+
+
 if __name__ == "__main__":
     unittest.main()
