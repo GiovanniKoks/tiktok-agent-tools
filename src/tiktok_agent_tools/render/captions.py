@@ -83,9 +83,9 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             if left < previous_end:
                 raise ValueError("Word timestamps must not overlap within a subtitle event.")
             duration_cs = max(1, int(round((right - left) * 100)))
-            karaoke.append(f"{{\\\\k{duration_cs}}}{_ass_text(word_text)}")
+            karaoke.append(f"{{\\k{duration_cs}}}{_ass_text(word_text)}")
             previous_end = right
         event_start = parsed[0][0] - start_limit
         event_end = parsed[-1][1] - start_limit
         events.append(f"Dialogue: 0,{_ass_time(event_start)},{_ass_time(event_end)},Default,,0,0,0,,{' '.join(karaoke)}")
-    return header + "\\n".join(events) + ("\\n" if events else "")
+    return header + "\n".join(events) + ("\n" if events else "")
