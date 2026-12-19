@@ -37,7 +37,6 @@ def track_faces_in_video(
     identify a person or determine who is speaking.
     """
     import math
-    import numpy as np
 
     if not math.isfinite(sample_interval) or sample_interval <= 0:
         raise ValueError("sample_interval must be a finite positive number.")
@@ -49,6 +48,8 @@ def track_faces_in_video(
         raise ValueError("min_points must be a positive integer.")
 
     cv2 = _cv2_module()
+    import numpy as np
+
     source = Path(video_path)
     if not source.is_file():
         raise FileNotFoundError(f"Input video not found: {source}")
