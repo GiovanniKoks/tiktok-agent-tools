@@ -9,7 +9,6 @@ from unittest.mock import patch
 
 from scripts import run_zentryx
 from tiktok_agent_tools.clip_finder.models import ClipCandidate
-from tiktok_agent_tools.ingest.local import MediaItem
 from tiktok_agent_tools.transcribe.whisper import Segment, TranscriptionResult
 
 
@@ -123,21 +122,32 @@ class ZentryxPipelineTests(unittest.TestCase):
             source.write_bytes(b"source")
             transcript_json = root / "transcript.json"
             transcript_json.write_text(json.dumps({
-                "segments": [{"start": 0.0, "end": 2.0, "text": "Hello world."}]
+                "segments": [{"start": 9.5, "end": 12.5, "text": "Hello world."}]
             }), encoding="utf-8")
             transcript_srt = root / "transcript.srt"
-            transcript_srt.write_text("1\n00:00:00,000 --> 00:00:02,000\nHello world.\n", encoding="utf-8")
-            candidate = self._candidate()
+            transcript_srt.write_text("1\n00:00:09,500 --> 00:00:12,500\nHello world.\n", encoding="utf-8")
+            candidate = ClipCandidate(
+                start=10.0, end=12.0, duration=2.0, score=4.2, category="story",
+                hook="Hello world.", reason="A complete thought.", transcript="Hello world.", language="en",
+            )
             target = root / "clip.mp4"
             args = SimpleNamespace(width=1080, height=1920, preset="medium", crf=18, overwrite=False)
             qa = SimpleNamespace(passed=True, issues=(), duration=2.0, width=1080, height=1920,
                                  video_codec="h264", audio_codec="aac")
-            with patch("scripts.run_zentryx.render_clip", return_value=target) as render, patch(
+
+            def fake_render(*args, **kwargs):
+                subtitle = Path(kwargs["subtitles"])
+                self.assertTrue(subtitle.is_file())
+                self.assertIn("00:00:00,500 --> 00:00:02,000", subtitle.read_text(encoding="utf-8"))
+                return target
+
+            with patch("scripts.run_zentryx.render_clip", side_effect=fake_render) as render, patch(
                 "scripts.run_zentryx.inspect_clip", return_value=qa
             ):
                 result = run_zentryx._render_candidate(source, transcript_json, transcript_srt, candidate, target, args)
             self.assertTrue(result["qa_passed"])
-            self.assertEqual(render.call_args.kwargs["subtitles"], transcript_srt)
+            self.assertTrue(target.with_suffix(".srt").is_file())
+            self.assertIn("00:00:00,500 --> 00:00:02,000", target.with_suffix(".srt").read_text(encoding="utf-8"))
             self.assertFalse(target.with_suffix(".ass").exists())
 
 
