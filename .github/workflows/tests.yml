@@ -5,9 +5,11 @@ on:
     branches:
       - main
       - feat/etap-2-ai-clip-finder
+      - feat/etap-3-render-cpu
   pull_request:
     branches:
       - main
+      - feat/etap-2-ai-clip-finder
 
 jobs:
   tests:
