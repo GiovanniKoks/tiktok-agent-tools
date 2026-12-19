@@ -58,6 +58,15 @@ class RenderTests(unittest.TestCase):
                 with self.assertRaisesRegex(RenderError, "not found"):
                     render_clip(source, Path(td) / "clip.mp4", 0, 5)
 
+    def test_non_finite_ranges_and_unknown_presets_are_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            source = Path(td) / "source.mp4"
+            source.write_bytes(b"source")
+            with self.assertRaises(ValueError):
+                render_clip(source, Path(td) / "nan.mp4", float("nan"), 5)
+            with self.assertRaises(ValueError):
+                render_clip(source, Path(td) / "preset.mp4", 0, 5, preset="not-a-preset")
+
     def test_invalid_range_is_rejected_before_ffmpeg(self):
         with tempfile.TemporaryDirectory() as td:
             source = Path(td) / "source.mp4"
