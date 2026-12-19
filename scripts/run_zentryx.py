@@ -68,6 +68,8 @@ def _render_candidate(source: Path, transcript_json: Path, transcript_srt: Path,
                       candidate, target: Path, args: argparse.Namespace,
                       tracking_observations=None) -> dict:
     crop_filter = None
+    captions_format = None
+    sidecar = None
     if tracking_observations:
         try:
             from tiktok_agent_tools.render.tracked_crop import build_tracked_crop_filter
@@ -91,6 +93,7 @@ def _render_candidate(source: Path, transcript_json: Path, transcript_srt: Path,
         import os
         import tempfile
         sidecar = target.with_suffix(".ass")
+        captions_format = "ass"
         if sidecar.exists() and not args.overwrite:
             raise FileExistsError(f"Caption file already exists: {sidecar}. Use --overwrite to replace it.")
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -126,6 +129,7 @@ def _render_candidate(source: Path, transcript_json: Path, transcript_srt: Path,
         temp_srt: Path | None = None
         sidecar = target.with_suffix(".srt")
         if srt_text.strip():
+            captions_format = "srt"
             if sidecar.exists() and not args.overwrite:
                 raise FileExistsError(f"Caption file already exists: {sidecar}. Use --overwrite to replace it.")
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -157,6 +161,8 @@ def _render_candidate(source: Path, transcript_json: Path, transcript_srt: Path,
         "height": report.height,
         "video_codec": report.video_codec,
         "audio_codec": report.audio_codec,
+        "captions_file": str(sidecar.resolve()) if sidecar is not None and sidecar.is_file() else None,
+        "captions_format": captions_format if sidecar is not None and sidecar.is_file() else None,
     }
 
 
