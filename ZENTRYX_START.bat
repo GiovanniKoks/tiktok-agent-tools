@@ -12,7 +12,7 @@ if not exist ".venv\Scripts\python.exe" (
   py -3.11 -m venv .venv
   if errorlevel 1 goto :error
 )
-echo Instalowanie zaleznosci...
+echo Instalowanie zaleznosci podstawowych...
 ".venv\Scripts\python.exe" -m pip install --upgrade pip
 if errorlevel 1 goto :error
 ".venv\Scripts\python.exe" -m pip install -r requirements.txt
@@ -23,6 +23,15 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+choice /c YN /n /m "Czy zainstalowac opcjonalne sledzenie twarzy YuNet? [Y/N] "
+if errorlevel 2 goto :launch
+echo Instalowanie OpenCV do sledzenia twarzy...
+".venv\Scripts\python.exe" -m pip install -r requirements-face.txt
+if errorlevel 1 goto :error
+echo Pobieranie i weryfikacja modelu YuNet...
+".venv\Scripts\python.exe" scripts\download_face_model.py
+if errorlevel 1 goto :error
+:launch
 ".venv\Scripts\python.exe" scripts\zentryx_gui.py
 if errorlevel 1 goto :error
 exit /b 0
