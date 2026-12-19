@@ -143,6 +143,17 @@ Dodano opcjonalne wykrywanie twarzy YuNet/OpenCV i planowanie kadru 9:16 wokół
 - [x] Etap 0: struktura + pliki bazowe
 - [x] Etap 1: import + transkrypcja + propozycje fragmentów
 - [x] Etap 2: AI Clip Finder (heurystyka tekstowa/audio, deduplikacja, interfejs pod model lokalny)
-- [ ] Etap 3: render 9:16
+- [x] Etap 3: render 9:16
 - [ ] Etap 4: metadane
-- [ ] Etap 5: QA i raportowanie
+- [x] Etap 5: podstawowe QA techniczne (ffprobe)
+
+
+## Etap 5 — techniczne QA klipu
+
+Po renderowaniu można sprawdzić lokalnie wymiary, kodeki, czas trwania i obecność audio przez FFprobe:
+
+```powershell
+python scripts/qa_clip.py --input ".\\work\\output\\clip.mp4" --expected-duration 30 --require-audio
+```
+
+Domyślnie oczekiwany jest H.264, 1080x1920 i poprawny czas trwania. Ten test nie ocenia treści, czytelności napisów, jakości obrazu ani praw do materiału — te elementy nadal wymagają osobnej kontroli.
