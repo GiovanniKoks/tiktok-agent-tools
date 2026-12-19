@@ -7,10 +7,10 @@ from typing import Protocol
 from ..transcribe.whisper import Segment
 from .models import AudioSignals, CandidateWindow, FinderSettings, ScoreContribution, ScoreResult, Utterance
 
-_WORD_RE = re.compile(r"[\\w']+", re.UNICODE)
-_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?…])\\s+")
-_SENTENCE_END_RE = re.compile(r"[.!?…][\\"'”’)]*\\s*$")
-_NUMBER_RE = re.compile(r"\\d|zero|one|two|three|four|five|ten|percent|seconds?|minutes?|rounds?|kills?|sekund|rundy|zabójstw", re.I)
+_WORD_RE = re.compile(r"[\w']+", re.UNICODE)
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?…])\s+")
+_SENTENCE_END_RE = re.compile(r"[.!?…][\"'”’)]*\s*$")
+_NUMBER_RE = re.compile(r"\d|zero|one|two|three|four|five|ten|percent|seconds?|minutes?|rounds?|kills?|sekund|rundy|zabójstw", re.I)
 _CONTEXT_START = {"he","she","they","it","this","that","these","those","him","her","them","because","so","and","but","then","which","who","there","on","ona","oni","to","ten","ta","tam","bo","więc","ale","i","który","która","które","onże"}
 _CONTINUATIONS = {"because","so","and","but","then","więc","ale","i","bo","wtedy","ponieważ","dlatego"}
 _QUESTION_WORDS = {"how","why","what","when","who","where","jak","dlaczego","co","kto","gdzie"}
@@ -27,7 +27,7 @@ _HUMOR_PHRASES = {"the joke is","just kidding","that was the plan","i call that"
 _CONFLICT_PHRASES = {"you are wrong","i disagree","you cheated","that is unfair","nie zgadzam się","to oszustwo"}
 
 def normalize_text(text: str) -> str:
-    return re.sub(r"\\s+", " ", text).strip()
+    return re.sub(r"\s+", " ", text).strip()
 
 def words(text: str) -> list[str]:
     return [w.lower() for w in _WORD_RE.findall(text)]
@@ -47,7 +47,7 @@ def _starts_new_thought(text: str) -> bool:
 
 def _phrase_present(text: str, phrases: set[str]) -> bool:
     lower = normalize_text(text).lower()
-    return any((p in lower if " " in p else re.search(rf"\\b{re.escape(p)}\\b", lower)) for p in phrases)
+    return any((p in lower if " " in p else re.search(rf"\b{re.escape(p)}\b", lower)) for p in phrases)
 
 def _has_evidence(text: str) -> bool:
     return bool(_NUMBER_RE.search(text))
@@ -87,7 +87,7 @@ def _starts_clean(window: CandidateWindow) -> bool:
     first = window.utterances[0].text
     tokens = words(first)
     # Capitalization and punctuation alone do not prove independence.
-    return len(tokens) >= 5 and (bool(_has_evidence(first)) or len(tokens) >= 8 or tokens[0] in _QUESTION_WORDS or bool(re.search(r"\\b(I|we|my|our|the|a|an|this|chat)\\b", first, re.I)))
+    return len(tokens) >= 5 and (bool(_has_evidence(first)) or len(tokens) >= 8 or tokens[0] in _QUESTION_WORDS or bool(re.search(r"\b(I|we|my|our|the|a|an|this|chat)\b", first, re.I)))
 
 def _ends_clean(window: CandidateWindow) -> bool:
     if not window.utterances:
@@ -250,7 +250,7 @@ class HeuristicScorer:
             add("wait_without_turn_penalty", -.35, "wait bez wykrytego zwrotu")
         # A hook needs an identifiable subject/stake and a development/payoff;
         # punctuation, shortness and direct address never score on their own.
-        topic = evidence or bool(re.search(r"\\b(game|server|team|match|problem|plan|money|rank|gra|serwer|mecz)\\b", text, re.I))
+        topic = evidence or bool(re.search(r"\b(game|server|team|match|problem|plan|money|rank|gra|serwer|mecz)\b", text, re.I))
         hook = clean_start and topic and (answer or resolution or contrast) and len(tokens) >= 10
         if hook: add("hook_signal", 1.1, "jasny temat/stawka oraz rozwój lub payoff")
         scores = {
