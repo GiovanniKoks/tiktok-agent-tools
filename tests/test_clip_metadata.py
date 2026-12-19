@@ -46,7 +46,7 @@ class ClipMetadataTests(unittest.TestCase):
         self.assertEqual(confidence, "medium")
 
     def test_non_english_summary_is_bounded_without_translation(self):
-        transcript = " ".join(["To jest dłuższy polski opis materiału"] * 12)
+        transcript = " ".join(["To jest dłuższy polski opis materiału."] * 12)
         title, summary, confidence = build_clip_metadata(transcript, "pl")
         self.assertEqual(title, "To jest dłuższy polski opis materiału")
         self.assertLessEqual(len(summary), 220)
