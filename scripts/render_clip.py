@@ -4,10 +4,12 @@ import argparse
 import sys
 from pathlib import Path
 
+from tiktok_agent_tools.console import configure_console_encoding
 from tiktok_agent_tools.render import RenderError, render_clip
 
 
 def main(argv: list[str] | None = None) -> int:
+    configure_console_encoding()
     parser = argparse.ArgumentParser(description="Render a selected clip as vertical 9:16 MP4 using local FFmpeg.")
     parser.add_argument("--input", required=True, help="Source video path")
     parser.add_argument("--output", required=True, help="Output MP4 path")
