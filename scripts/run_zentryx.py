@@ -137,7 +137,7 @@ def _render_candidate(source: Path, transcript_json: Path, transcript_srt: Path,
             rendered = render_clip(
                 source, target, candidate.start, candidate.end, subtitles=temp_srt,
                 width=args.width, height=args.height, preset=args.preset, crf=args.crf,
-                overwrite=args.overwrite,
+                overwrite=args.overwrite, crop_filter=crop_filter,
             )
             if temp_srt is not None:
                 os.replace(temp_srt, sidecar)
