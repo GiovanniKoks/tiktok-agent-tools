@@ -51,6 +51,10 @@ def inspect_clip(
     source = Path(path)
     if not source.is_file():
         raise FileNotFoundError(f"Video not found: {source}")
+    if not isinstance(ffprobe, str) or not ffprobe.strip():
+        raise ValueError("ffprobe must be a non-empty executable name or path.")
+    if not isinstance(require_audio, bool):
+        raise ValueError("require_audio must be a boolean.")
     expected_width = _positive_int(expected_width, "expected_width")
     expected_height = _positive_int(expected_height, "expected_height")
     if expected_duration is not None and (isinstance(expected_duration, bool) or not isinstance(expected_duration, (int, float)) or not math.isfinite(expected_duration) or expected_duration <= 0):
@@ -64,21 +68,28 @@ def inspect_clip(
     try:
         completed = subprocess.run(command, check=True, capture_output=True, text=True)
         payload = json.loads(completed.stdout)
-    except (subprocess.CalledProcessError, json.JSONDecodeError, TypeError) as exc:
+    except (OSError, subprocess.CalledProcessError, json.JSONDecodeError, TypeError) as exc:
         detail = getattr(exc, "stderr", None) or str(exc)
         raise QAUnavailable(f"Could not inspect video with ffprobe: {detail}") from exc
+    if not isinstance(payload, dict):
+        raise QAUnavailable("ffprobe returned invalid JSON: expected an object.")
     streams = payload.get("streams", [])
     if not isinstance(streams, list):
         raise QAUnavailable("ffprobe returned an invalid streams field.")
-    video = next((s for s in streams if isinstance(s, dict) and s.get("codec_type") == "video"), None)
-    audio = next((s for s in streams if isinstance(s, dict) and s.get("codec_type") == "audio"), None)
+    if any(not isinstance(stream, dict) for stream in streams):
+        raise QAUnavailable("ffprobe returned an invalid stream entry.")
+    format_data = payload.get("format") or {}
+    if not isinstance(format_data, dict):
+        raise QAUnavailable("ffprobe returned an invalid format field.")
+    video = next((s for s in streams if s.get("codec_type") == "video"), None)
+    audio = next((s for s in streams if s.get("codec_type") == "audio"), None)
     issues: list[QAIssue] = []
     width = video.get("width") if video else None
     height = video.get("height") if video else None
     video_codec = video.get("codec_name") if video else None
     audio_codec = audio.get("codec_name") if audio else None
     try:
-        duration = float((payload.get("format") or {}).get("duration"))
+        duration = float(format_data.get("duration"))
         if not math.isfinite(duration) or duration <= 0:
             duration = None
     except (TypeError, ValueError):
