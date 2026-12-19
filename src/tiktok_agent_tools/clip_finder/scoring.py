@@ -130,6 +130,31 @@ def _split_segment_text(text: str, start: float, end: float) -> list[tuple[float
         cursor = part_end
     return result
 
+def _split_segment_words(seg: Segment) -> list[tuple[float, float, str]]:
+    """Build sentence spans from real Whisper word timestamps."""
+    if not seg.words:
+        return []
+    chunks: list[tuple[float, float, str]] = []
+    current_text: list[str] = []
+    current_start: float | None = None
+    current_end = seg.start
+    for word in seg.words:
+        token = normalize_text(str(word.get("text", "")))
+        if not token:
+            continue
+        if current_start is None:
+            current_start = float(word["start"])
+        current_end = float(word["end"])
+        current_text.append(token)
+        if _ends_sentence(token):
+            chunks.append((current_start, current_end, normalize_text(" ".join(current_text))))
+            current_text = []
+            current_start = None
+    if current_text and current_start is not None:
+        chunks.append((current_start, current_end, normalize_text(" ".join(current_text))))
+    return chunks
+
+
 def build_utterances(segments: list[Segment], settings: FinderSettings) -> list[Utterance]:
     result: list[Utterance] = []
     current: Utterance | None = None
@@ -137,8 +162,13 @@ def build_utterances(segments: list[Segment], settings: FinderSettings) -> list[
         clean = normalize_text(seg.text)
         if not clean:
             continue
-        parts = _split_segment_text(clean, float(seg.start), float(seg.end))
-        approximate = len(parts) > 1
+        word_parts = _split_segment_words(seg)
+        if word_parts:
+            parts = word_parts
+            approximate = False
+        else:
+            parts = _split_segment_text(clean, float(seg.start), float(seg.end))
+            approximate = len(parts) > 1
         for a, b, part in parts:
             if current is None:
                 current = Utterance(a, b, part, [index], 1, approximate)
