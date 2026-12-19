@@ -582,6 +582,46 @@ class StrictInputValidationTests(unittest.TestCase):
             empty = self._write_json(td, "empty.json", {"silences": None, "volume": None})
             self.assertFalse(load_audio_signals(empty).available)
 
+    def test_word_timestamps_are_loaded_and_used_for_exact_sentence_boundaries(self):
+        payload = {"language": "en", "segments": [{
+            "start": 0.0, "end": 5.0, "text": "Short. A much longer sentence follows.",
+            "words": [
+                {"start": 0.1, "end": 0.8, "text": "Short."},
+                {"start": 1.0, "end": 1.4, "text": "A"},
+                {"start": 1.4, "end": 1.9, "text": "much"},
+                {"start": 1.9, "end": 2.5, "text": "longer"},
+                {"start": 2.5, "end": 3.1, "text": "sentence"},
+                {"start": 3.1, "end": 4.0, "text": "follows."},
+            ],
+        }]}
+        with tempfile.TemporaryDirectory() as td:
+            path = self._write_json(td, "words.json", payload)
+            segments, language, _ = load_transcript(path)
+        self.assertEqual(language, "en")
+        self.assertEqual(len(segments[0].words), 6)
+        utterances = build_utterances(segments, FinderSettings(min_seconds=1.0, max_seconds=60.0))
+        self.assertEqual(len(utterances), 2)
+        self.assertAlmostEqual(utterances[0].start, 0.1)
+        self.assertAlmostEqual(utterances[0].end, 0.8)
+        self.assertAlmostEqual(utterances[1].start, 1.0)
+        self.assertAlmostEqual(utterances[1].end, 4.0)
+        self.assertFalse(any(item.timestamps_approximate for item in utterances))
+
+    def test_invalid_word_timestamps_are_rejected(self):
+        cases = [
+            [{"start": 0.8, "end": 0.4, "text": "bad"}],
+            [{"start": -0.1, "end": 0.4, "text": "bad"}],
+            [{"start": 0.1, "end": 1.2, "text": "outside"}],
+            [{"start": 0.1, "end": 0.4, "text": "one"}, {"start": 0.2, "end": 0.5, "text": "two"}],
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            for index, words in enumerate(cases):
+                path = self._write_json(td, f"bad-words-{index}.json", {
+                    "segments": [{"start": 0.0, "end": 1.0, "text": "bad words", "words": words}]
+                })
+                with self.subTest(words=words), self.assertRaises(ClipFinderInputError):
+                    load_transcript(path)
+
     def test_transcript_rejects_negative_timestamps(self):
         with tempfile.TemporaryDirectory() as td:
             path = self._write_json(td, "transcript.json", {
