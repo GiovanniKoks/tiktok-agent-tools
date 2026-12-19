@@ -109,7 +109,7 @@ class ClipCandidate:
             "reasons": list(self.reasons),
             "score_breakdown": dict(self.score_breakdown),
             "audio_signals_used": bool(self.audio_signals_used),
-            "timestamps_approximate": bool(self.timestamps_approximate),
+            "timestamps_approximate": bool(self.timestamps_approximate),\n            "title": self.title,\n            "summary": self.summary,\n            "metadata_confidence": self.metadata_confidence,
         }
 
 
