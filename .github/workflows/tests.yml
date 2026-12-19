@@ -6,6 +6,7 @@ on:
       - main
       - feat/etap-2-ai-clip-finder
       - feat/etap-3-render-main
+      - feat/etap-5-clip-quality-check
   pull_request:
     branches:
       - main
@@ -36,3 +37,7 @@ jobs:
         env:
           PYTHONPATH: src
         run: python scripts/render_clip.py --help
+      - name: Check QA CLI
+        env:
+          PYTHONPATH: src
+        run: python scripts/qa_clip.py --help
