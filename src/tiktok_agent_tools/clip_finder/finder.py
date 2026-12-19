@@ -50,6 +50,7 @@ class ClipFinder:
                     reasons=result.reasons,
                     score_breakdown=result.breakdown(),
                     audio_signals_used=audio.available,
+                    timestamps_approximate=any(u.timestamps_approximate for u in window.utterances),
                 )
             )
 
