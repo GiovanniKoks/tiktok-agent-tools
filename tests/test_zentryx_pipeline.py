@@ -122,10 +122,10 @@ class ZentryxPipelineTests(unittest.TestCase):
             source.write_bytes(b"source")
             transcript_json = root / "transcript.json"
             transcript_json.write_text(json.dumps({
-                "segments": [{"start": 9.5, "end": 12.5, "text": "Hello world."}]
+                "segments": [{"start": 10.5, "end": 12.5, "text": "Hello world."}]
             }), encoding="utf-8")
             transcript_srt = root / "transcript.srt"
-            transcript_srt.write_text("1\n00:00:09,500 --> 00:00:12,500\nHello world.\n", encoding="utf-8")
+            transcript_srt.write_text("1\n00:00:10,500 --> 00:00:12,500\nHello world.\n", encoding="utf-8")
             candidate = ClipCandidate(
                 start=10.0, end=12.0, duration=2.0, score=4.2, category="story",
                 hook="Hello world.", reason="A complete thought.", transcript="Hello world.", language="en",
