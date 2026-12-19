@@ -28,6 +28,8 @@ def main(argv: list[str] | None = None) -> int:
         subtitle_path = args.subtitles
         if args.word_captions_json:
             output_path = Path(args.output)
+            if output_path.exists() and not args.overwrite:
+                raise FileExistsError(f"Output already exists: {output_path}. Set --overwrite to replace it.")
             subtitle_path = str(output_path.with_suffix(".ass"))
             ass = transcription_json_to_ass(
                 args.word_captions_json,
@@ -39,7 +41,7 @@ def main(argv: list[str] | None = None) -> int:
             Path(subtitle_path).write_text(ass, encoding="utf-8")
         result = render_clip(args.input, args.output, args.start, args.end, subtitles=subtitle_path,
             width=args.width, height=args.height, preset=args.preset, crf=args.crf, overwrite=args.overwrite)
-    except (ValueError, FileNotFoundError, FileExistsError, FileExistsError, RenderError) as exc:
+    except (ValueError, FileNotFoundError, FileExistsError, RenderError) as exc:
         print(f"[RENDER ERROR] {exc}", file=sys.stderr)
         return 2
     print(f"Rendered: {result}")
