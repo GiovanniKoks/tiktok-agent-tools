@@ -11,7 +11,10 @@ from tiktok_agent_tools.render import RenderError, build_video_filter, render_cl
 class RenderTests(unittest.TestCase):
     def test_vertical_filter_scales_then_center_crops(self):
         value = build_video_filter()
-        self.assertIn("scale=1080:1920:force_original_aspect_ratio=increase", value)
+        self.assertIn("scale=1080:1920:", value)
+        self.assertIn("force_original_aspect_ratio=increase", value)
+        self.assertIn("flags=lanczos", value)
+        self.assertIn("setsar=1", value)
         self.assertIn("crop=1080:1920", value)
 
     def test_dimensions_must_be_positive_even_numbers(self):
