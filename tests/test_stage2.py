@@ -147,7 +147,15 @@ class DedupeTests(unittest.TestCase):
         ]
         settings = FinderSettings(min_seconds=15.0, max_seconds=30.0, top_k=2)
 
-        candidates = ClipFinder(settings=settings).find(segments, language="en")
+        class EqualScoreScorer:
+            def score(self, window, language, audio, settings):
+                return ScoreResult(5.0, "story", "test scorer", [], [])
+
+        # Isolate deduplication from ranking: every candidate receives the
+        # same score, so this test checks only temporal/text similarity.
+        candidates = ClipFinder(settings=settings, scorer=EqualScoreScorer()).find(
+            segments, language="en"
+        )
 
         self.assertEqual(len(candidates), 2)
         self.assertEqual(sum(1 for c in candidates if c.transcript == repeated), 1)
