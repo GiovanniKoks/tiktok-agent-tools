@@ -1,0 +1,2 @@
+# Optional CPU face detection using YuNet ONNX models
+opencv-python-headless>=4.10,<5
