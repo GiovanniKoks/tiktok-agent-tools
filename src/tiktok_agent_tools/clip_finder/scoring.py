@@ -22,7 +22,7 @@ _HUMOR_MARKERS = {"haha","hehe","hihi","lol","lmao","xd","śmiech","smiech","fun
 _HYPE = {"amazing","incredible","shocking","unbelievable","niesamowite","szokujące"}
 _SURPRISE = {"no way","didn't expect","did not expect","never thought","i can't believe","nie wierzę","nie spodziewałem","nie spodziewałam"}
 _STAKE = {"i quit","i tried","i thought","i failed","i won","i lost","rzuciłem","próbowałem","myślałem"}
-_RESOLUTION = {"turns out","in the end","the reason was","because we","which fixed","okazało się","w końcu","zadziałało","naprawiliśmy","rozwiązaniem było"}
+_RESOLUTION = {"turns out","in the end","the reason was","because we","because the","which fixed","we fixed","that is why","the logs showed","okazało się","w końcu","zadziałało","naprawiliśmy","rozwiązaniem było"}
 _HUMOR_PHRASES = {"the joke is","just kidding","that was the plan","i call that","to był żart","ale ze mnie"}
 _CONFLICT_PHRASES = {"you are wrong","i disagree","you cheated","that is unfair","nie zgadzam się","to oszustwo"}
 
