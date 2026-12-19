@@ -234,12 +234,15 @@ def main(argv: list[str] | None = None) -> int:
                 transcript_json, transcript_srt = Path(saved["json"]), Path(saved["srt"])
                 detected_language = result.language
             else:
-                if not transcript_json.is_file() or not transcript_srt.is_file():
+                if not transcript_json.is_file():
                     raise FileNotFoundError(
-                        f"Existing transcript JSON/SRT not found for {source.name} in {video_dir}. "
+                        f"Existing transcript JSON not found for {source.name} in {video_dir}. "
                         "Run without --skip-transcription first."
                     )
-                _, detected_language = _segments_from_json(transcript_json)
+                existing_segments, detected_language = _segments_from_json(transcript_json)
+                if not transcript_srt.is_file():
+                    transcript_srt.parent.mkdir(parents=True, exist_ok=True)
+                    transcript_srt.write_text(segments_to_srt(existing_segments), encoding="utf-8")
 
             segments, transcript_language = _segments_from_json(transcript_json)
             detected_language = detected_language or transcript_language
