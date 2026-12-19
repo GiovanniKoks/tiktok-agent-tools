@@ -70,15 +70,13 @@ def _render_candidate(source: Path, transcript_json: Path, transcript_srt: Path,
     # Prefer word-synchronised karaoke captions. Fall back to segment-level SRT
     # when the transcription backend did not return word timestamps.
     transcript = json.loads(transcript_json.read_text(encoding="utf-8"))
-    has_word_times = any(
-        isinstance(segment, dict) and isinstance(segment.get("words"), list) and segment["words"]
-        for segment in transcript.get("segments", [])
+    from tiktok_agent_tools.render import transcription_json_to_ass
+    ass = transcription_json_to_ass(
+        transcript_json, clip_start=candidate.start, clip_end=candidate.end,
+        width=args.width, height=args.height,
     )
-    subtitle_path = transcript_json if has_word_times else transcript_srt
-    if has_word_times:
-        from tiktok_agent_tools.render import transcription_json_to_ass
-        # The CLI owns the atomic sidecar workflow; create a temporary sidecar
-        # and let FFmpeg consume it, then atomically publish it after a good render.
+    if "Dialogue:" in ass:
+        # Publish the ASS sidecar only after FFmpeg successfully renders the clip.
         import os
         import tempfile
         sidecar = target.with_suffix(".ass")
@@ -89,12 +87,6 @@ def _render_candidate(source: Path, transcript_json: Path, transcript_srt: Path,
         os.close(fd)
         temp_ass = Path(temp_name)
         try:
-            ass = transcription_json_to_ass(
-                transcript_json, clip_start=candidate.start, clip_end=candidate.end,
-                width=args.width, height=args.height,
-            )
-            if "Dialogue:" not in ass:
-                raise ValueError("No valid word timestamps found in this selected clip.")
             temp_ass.write_text(ass, encoding="utf-8")
             rendered = render_clip(
                 source, target, candidate.start, candidate.end, subtitles=temp_ass,
@@ -105,6 +97,8 @@ def _render_candidate(source: Path, transcript_json: Path, transcript_srt: Path,
         finally:
             temp_ass.unlink(missing_ok=True)
     else:
+        # Older/limited transcription models may not provide word timings for
+        # this particular segment. Keep the clip usable with regular SRT captions.
         rendered = render_clip(
             source, target, candidate.start, candidate.end, subtitles=transcript_srt,
             width=args.width, height=args.height, preset=args.preset, crf=args.crf,
