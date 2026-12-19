@@ -7,6 +7,9 @@ from scripts.render_clip import main
 from tiktok_agent_tools.render import RenderError
 
 
+CAPTIONS = "Dialogue: generated test captions\\n"
+
+
 class RenderCliSidecarTests(unittest.TestCase):
     def test_existing_sidecar_is_not_overwritten_without_flag(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -40,10 +43,10 @@ class RenderCliSidecarTests(unittest.TestCase):
             def fail_render(*args, **kwargs):
                 temporary_captions = Path(kwargs["subtitles"])
                 self.assertTrue(temporary_captions.is_file())
-                self.assertEqual(temporary_captions.read_text(encoding="utf-8"), "new captions")
+                self.assertEqual(temporary_captions.read_text(encoding="utf-8"), CAPTIONS)
                 raise RenderError("simulated FFmpeg failure")
 
-            with patch("scripts.render_clip.transcription_json_to_ass", return_value="new captions"), patch(
+            with patch("scripts.render_clip.transcription_json_to_ass", return_value=CAPTIONS), patch(
                 "scripts.render_clip.render_clip", side_effect=fail_render
             ):
                 result = main([
@@ -83,7 +86,7 @@ class RenderCliSidecarTests(unittest.TestCase):
                 ])
 
             self.assertEqual(result, 0)
-            self.assertEqual(sidecar.read_text(encoding="utf-8"), "new captions")
+            self.assertEqual(sidecar.read_text(encoding="utf-8"), CAPTIONS)
             self.assertFalse(list(root.glob(".clip.*.tmp.ass")))
 
 
