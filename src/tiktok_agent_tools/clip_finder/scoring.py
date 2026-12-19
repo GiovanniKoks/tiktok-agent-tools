@@ -18,7 +18,7 @@ _CONTRAST = {"but","however","actually","instead","yet","though","ale","jednak",
 _STORY = {"then","after","yesterday","first","next","afterwards","potem","wczoraj","najpierw","później"}
 _CONFLICT = {"cheat","cheated","rigged","unfair","scam","oszustwo","oszukiwał","niesprawiedliwe","kłótnia"}
 _PERSONAL = {"love","hate","afraid","scared","proud","angry","hurt","nervous","kocham","nienawidzę","boję","dumny","zły"}
-_HUMOR_MARKERS = {"haha","hehe","hihi","lol","lmao","xd","śmiech","smiech"}
+_HUMOR_MARKERS = {"haha","hehe","hihi","lol","lmao","xd","śmiech","smiech","funny","joke","hilarious","śmieszne","żart"}
 _HYPE = {"amazing","incredible","shocking","unbelievable","niesamowite","szokujące"}
 _SURPRISE = {"no way","didn't expect","did not expect","never thought","i can't believe","nie wierzę","nie spodziewałem","nie spodziewałam"}
 _STAKE = {"i quit","i tried","i thought","i failed","i won","i lost","rzuciłem","próbowałem","myślałem"}
@@ -236,7 +236,7 @@ class HeuristicScorer:
         humor = _count_words(tokens, _HUMOR_MARKERS) > 0 or _phrase_present(text, _HUMOR_PHRASES)
         surprise = _phrase_present(text, _SURPRISE) and (contrast or evidence or resolution)
         story = len(window.utterances) >= 3 and _count_words(tokens, _STORY) > 0 and resolution
-        if question: add("hook_question", .25 if answer else -.15, "pytanie z odpowiedzią" if answer else "pytanie samo w sobie nie jest hookiem")
+        if question: add("hook_question", .25 if answer else -.15, "pytanie z odpowiedzią" if answer else "pytanie samo w sobie nie jest hookiem")\n        if "?" in text or "!" in text: add("punctuation_energy", .01, "interpunkcja zapisana diagnostycznie; nie jest dowodem jakości")
         if answer: add("answer_in_clip", .65, "pytanie otrzymuje odpowiedź lub wyjaśnienie w klipie")
         if resolution: add("resolution", .7, "obecne wyjaśnienie lub domknięcie historii")
         if humor: add("humor_signal", 1.0, "tekst zawiera jawny sygnał żartu/śmiechu; heurystyka")
