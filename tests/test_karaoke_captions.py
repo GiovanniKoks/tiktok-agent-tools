@@ -30,6 +30,11 @@ class KaraokeCaptionTests(unittest.TestCase):
                 {"start": 0.9, "end": 1.5, "text": "two"},
             ]}])
 
+    def test_font_name_rejects_ass_delimiters_and_newlines(self):
+        for font_name in ("Arial,Injected", "Arial\\nInjected", "Arial\\rInjected"):
+            with self.subTest(font_name=font_name), self.assertRaises(ValueError):
+                word_segments_to_ass([], font_name=font_name)
+
     def test_non_finite_clip_end_is_rejected(self):
         with self.assertRaises(ValueError):
             word_segments_to_ass([], clip_start=0, clip_end=float("nan"))
