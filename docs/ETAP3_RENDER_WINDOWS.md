@@ -7,7 +7,7 @@ Etap 3 dodaje lokalny renderer oparty o binarkę FFmpeg. Nie wymaga GPU, Dockera
 - wycina zakres `start..end` wskazany przez Clip Finder,
 - skaluje obraz tak, aby wypełnił pionowe płótno 9:16, a następnie centruje kadr,
 - opcjonalnie wypala napisy z pliku SRT/ASS lub generuje słowo-po-słowie ASS bezpośrednio z JSON transkrypcji Etapu 1,
-- koduje MP4 przez `libx264` (`veryfast`, CRF 23 domyślnie) i AAC,
+- skaluje obraz filtrem Lanczos, wymusza kwadratowe piksele i koduje MP4 przez `libx264` (`medium`, CRF 18 domyślnie) oraz AAC,
 - nie nadpisuje istniejącego pliku bez jawnego `--overwrite`.
 
 To jest bazowy renderer. Automatyczne śledzenie twarzy, inteligentne kadrowanie mówcy, zoomy i automatyczne usuwanie ciszy nie są jeszcze zaimplementowane. Napisy karaoke słowo po słowie można już wygenerować z timestampów faster-whisper.
@@ -37,7 +37,7 @@ python .\scripts\render_clip.py `
   --subtitles ".\output\stream\stream.srt"
 ```
 
-Bez napisów pomiń opcje napisów. Zamiast `--subtitles` możesz użyć `--word-captions-json` i wskazać JSON z Etapu 1. Domyślny format to 1080x1920. Na słabszym CPU można wybrać `--width 720 --height 1280`; można też przyspieszyć kodowanie przez `--preset ultrafast` kosztem większego pliku. Niższy CRF daje lepszą jakość i większy plik.
+Bez napisów pomiń opcje napisów. Zamiast `--subtitles` możesz użyć `--word-captions-json` i wskazać JSON z Etapu 1. Domyślny format to 1080x1920. Na słabszym CPU można wybrać `--width 720 --height 1280`; można też przyspieszyć kodowanie przez `--preset ultrafast` kosztem większego pliku. Domyślnie używa CRF 18 i presetu `medium`, żeby ograniczyć artefakty kompresji. Jeszcze lepszą jakość uzyskasz przez `--crf 16` (większy plik i wolniejszy render); CRF 20–23 oznacza mniejsze pliki kosztem jakości. Lanczos poprawia jakość skalowania, ale nie odzyska szczegółów, których nie ma w źródle — nagranie 480p/720p nadal może wyglądać miękko po powiększeniu do 1080x1920. Unikaj `--preset ultrafast`, jeśli priorytetem jest jakość.
 
 ## Ograniczenia
 
