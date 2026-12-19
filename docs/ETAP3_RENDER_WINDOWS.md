@@ -37,7 +37,7 @@ python .\scripts\render_clip.py `
   --subtitles ".\output\stream\stream.srt"
 ```
 
-Bez napisów pomiń opcję napisów. Zamiast `--subtitles` możesz użyć `--word-captions-json` i wskazać JSON z Etapu 1: Domyślny format to 1080x1920. Na słabszym CPU można wybrać `--width 720 --height 1280`; można też przyspieszyć kodowanie przez `--preset ultrafast` kosztem większego pliku. Niższy CRF daje lepszą jakość i większy plik.
+Bez napisów pomiń opcje napisów. Zamiast `--subtitles` możesz użyć `--word-captions-json` i wskazać JSON z Etapu 1. Domyślny format to 1080x1920. Na słabszym CPU można wybrać `--width 720 --height 1280`; można też przyspieszyć kodowanie przez `--preset ultrafast` kosztem większego pliku. Niższy CRF daje lepszą jakość i większy plik.
 
 ## Ograniczenia
 
