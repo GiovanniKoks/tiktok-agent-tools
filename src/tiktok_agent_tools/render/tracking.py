@@ -37,6 +37,7 @@ def track_faces_in_video(
     identify a person or determine who is speaking.
     """
     import math
+    import numpy as np
 
     if not math.isfinite(sample_interval) or sample_interval <= 0:
         raise ValueError("sample_interval must be a finite positive number.")
@@ -51,6 +52,8 @@ def track_faces_in_video(
     source = Path(video_path)
     if not source.is_file():
         raise FileNotFoundError(f"Input video not found: {source}")
+    if not Path(model_path).is_file():
+        raise FileNotFoundError(f"YuNet model not found: {model_path}")
     capture = cv2.VideoCapture(str(source))
     if not capture.isOpened():
         capture.release()
@@ -101,7 +104,7 @@ def track_faces_in_video(
                     y1 = max(0, int(face.y))
                     x2 = min(width, int(face.x + face.width))
                     y2 = min(height, int(face.y + face.height))
-                    mask = __import__("numpy").zeros(gray.shape, dtype="uint8")
+                    mask = np.zeros(gray.shape, dtype="uint8")
                     mask[y1:y2, x1:x2] = 255
                     points = cv2.goodFeaturesToTrack(
                         gray, mask=mask, maxCorners=40, qualityLevel=0.01,
@@ -111,8 +114,11 @@ def track_faces_in_video(
                     previous_center = (face.center_x, face.center_y)
                     confidence = face.score
                 else:
+                    # Reset the identity anchor after a missed detection so a
+                    # later scene cannot inherit a stale target from before a cut.
                     points = None
                     previous_box = None
+                    previous_center = None
                     confidence = 0.0
             elif previous_gray is not None and points is not None:
                 next_points, status, _ = cv2.calcOpticalFlowPyrLK(
@@ -120,32 +126,44 @@ def track_faces_in_video(
                     winSize=(21, 21), maxLevel=3,
                     criteria=(cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 20, 0.03),
                 )
-                if next_points is not None and status is not None:
-                    good = next_points[status.reshape(-1) == 1]
-                else:
-                    good = []
-                if len(good) >= min_points:
+                good_mask = status.reshape(-1) == 1 if next_points is not None and status is not None else None
+                good = next_points[good_mask] if good_mask is not None else np.empty((0, 1, 2), dtype="float32")
+                if len(good) >= min_points and previous_box is not None:
                     old_center = previous_center
                     old_mean = points.reshape(-1, 2).mean(axis=0)
                     new_mean = good.reshape(-1, 2).mean(axis=0)
                     dx = float(new_mean[0] - old_mean[0])
                     dy = float(new_mean[1] - old_mean[1])
-                    previous_center = (
-                        min(width, max(0.0, old_center[0] + dx)),
-                        min(height, max(0.0, old_center[1] + dy)),
+                    moved_box = (
+                        max(0, min(width, round(previous_box[0] + dx))),
+                        max(0, min(height, round(previous_box[1] + dy))),
+                        max(0, min(width, round(previous_box[2] + dx))),
+                        max(0, min(height, round(previous_box[3] + dy))),
                     )
-                    points = good.reshape(-1, 1, 2).astype("float32")
-                    confidence = max(0.0, 0.85 * (len(good) / max(1, len(status))))
-                    if previous_box is not None:
-                        x1, y1, x2, y2 = previous_box
-                        previous_box = (
-                            max(0, min(width, round(x1 + dx))),
-                            max(0, min(height, round(y1 + dy))),
-                            max(0, min(width, round(x2 + dx))),
-                            max(0, min(height, round(y2 + dy))),
+                    # Discard points that drift outside the tracked face box.
+                    xy = good.reshape(-1, 2)
+                    inside = (
+                        (xy[:, 0] >= moved_box[0]) & (xy[:, 0] < moved_box[2])
+                        & (xy[:, 1] >= moved_box[1]) & (xy[:, 1] < moved_box[3])
+                    )
+                    good = good[inside]
+                    if len(good) >= min_points:
+                        previous_center = (
+                            min(width, max(0.0, old_center[0] + dx)),
+                            min(height, max(0.0, old_center[1] + dy)),
                         )
+                        points = good.reshape(-1, 1, 2).astype("float32")
+                        previous_box = moved_box
+                        confidence = max(0.0, 0.85 * (len(good) / max(1, len(status))))
+                    else:
+                        points = None
+                        previous_box = None
+                        previous_center = None
+                        confidence = 0.0
                 else:
                     points = None
+                    previous_box = None
+                    previous_center = None
                     confidence = 0.0
             else:
                 confidence = 0.0
