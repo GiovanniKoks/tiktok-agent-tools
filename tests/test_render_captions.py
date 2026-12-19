@@ -17,15 +17,15 @@ class WordCaptionTests(unittest.TestCase):
         )
 
         self.assertIn("Dialogue: 0,0:00:00.00,0:00:02.00", ass)
-        self.assertIn(r"{\\kt0}{\\k50}Hello", ass)
-        self.assertIn(r"{\\kt150}{\\k50}there", ass)
+        self.assertIn(r"{\kt0}{\k50}Hello", ass)
+        self.assertIn(r"{\kt150}{\k50}there", ass)
 
     def test_word_text_is_escaped_before_becoming_ass_markup(self):
         ass = word_segments_to_ass(
-            [{"words": [{"start": 0.0, "end": 0.4, "text": "{\\\\an8}Hi"}]}]
+            [{"words": [{"start": 0.0, "end": 0.4, "text": r"{\an8}Hi"}]}]
         )
 
-        self.assertIn(r"\\{\\\\an8\\}Hi", ass)
+        self.assertIn(r"\{\\an8\}Hi", ass)
 
     def test_overlapping_word_timestamps_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "must not overlap"):
