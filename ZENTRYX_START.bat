@@ -7,9 +7,15 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+py -3 -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)" >nul 2>nul
+if errorlevel 1 (
+  echo Wymagany jest Python 3.11 lub nowszy.
+  pause
+  exit /b 1
+)
 if not exist ".venv\Scripts\python.exe" (
   echo Tworzenie srodowiska ZENTRYX...
-  py -3.11 -m venv .venv
+  py -3 -m venv .venv
   if errorlevel 1 goto :error
 )
 echo Instalowanie zaleznosci podstawowych...
