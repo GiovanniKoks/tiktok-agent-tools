@@ -38,7 +38,7 @@ def word_segments_to_ass(
         raise ValueError("Clip bounds must satisfy 0 <= clip_start < clip_end.")
     if any(isinstance(v, bool) or not isinstance(v, int) or v <= 0 for v in (width, height, font_size)):
         raise ValueError("ASS dimensions and font size must be positive integers.")
-    if not font_name or any(ch in font_name for ch in ",\\r\\n"):
+    if not isinstance(font_name, str) or not font_name.strip() or any(ch in font_name for ch in (",", "\\r", "\\n")):
         raise ValueError("Font name must be non-empty and cannot contain commas or newlines.")
 
     header = f"""[Script Info]
