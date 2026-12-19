@@ -5,9 +5,9 @@ Moduł wybiera najlepsze krótkie fragmenty z **transkrypcji z Etapu 1**. Nie tr
 ## Co działa
 
 - Czyta `*.json` z Etapu 1 (`segments` z `start`, `end`, `text`) oraz pole `language`.
-- Buduje wypowiedzi z pełnych zdań i tworzy okna 15–60 s (wartości konfigurowalne). Gdy jeden segment Whisper zawiera kilka zdań, ich granice czasowe są szacowane proporcjonalnie do liczby słów — **nie są dokładnymi word-level timestampami**; wynik jest oznaczany jako przybliżony wewnętrznie.
+- Buduje wypowiedzi z pełnych zdań i tworzy okna 15–60 s (wartości konfigurowalne). Gdy jeden segment Whisper zawiera kilka zdań, ich granice czasowe są szacowane proporcjonalnie do liczby słów — **nie są dokładnymi word-level timestampami**; wynik JSON jawnie ustawia `timestamps_approximate: true`.
 - Ocenia okna heurystycznie: hook z payoffem, pytanie z odpowiedzią, puentę, rozwiązanie historii, kontrast, zaskoczenie, konflikt, humor i reakcję **w tekście**.
-- Wyjaśnia wybór w polu `reason`; szczegóły są dostępne w Pythonie jako `score_breakdown`.
+- Wyjaśnia wybór w polach `reason`, `reasons` i `score_breakdown` (rozbicie punktacji); wynik JSON zawiera też `audio_signals_used` oraz `timestamps_approximate`.
 - Odrzuca nakładające się i niemal identyczne fragmenty (progi `overlap_ratio`, `similarity_threshold`).
 - Sprawdza granice względem poprzedniej i następnej wypowiedzi; kara za rozpoczęcie lub zakończenie w połowie myśli.
 - Opcjonalnie wykorzystuje sygnały audio z pliku JSON: ciszę i głośność, w tym wzrost głośności blisko końca jako możliwą reakcję (bez rozpoznawania śmiechu z audio).
@@ -109,7 +109,7 @@ Opcjonalne sygnały audio:
 
 Top-level: `source_file`, `language`, `count`, `settings`, `audio_signals_used`, `candidates`.
 
-Każdy wiersz `candidates` ma **dokładnie** te pola:
+Każdy wiersz `candidates` zawiera następujące pola:
 
 ```json
 {
@@ -121,11 +121,15 @@ Każdy wiersz `candidates` ma **dokładnie** te pola:
   "hook": "Why do so many teams get this wrong?",
   "reason": "pytanie z rozwiązaniem w klipie; dominujący heurystyczny sygnał: controversy",
   "transcript": "Why do so many teams get this wrong? ...",
-  "language": "en"
+  "language": "en",
+  "reasons": ["pytanie z odpowiedzią", "wyjaśnienie w klipie"],
+  "score_breakdown": {"hook_question": 0.25, "answer_in_clip": 0.65, "resolution": 0.7},
+  "audio_signals_used": false,
+  "timestamps_approximate": false
 }
 ```
 
-`score` jest w zakresie `0..10`. `start`, `end` i `duration` są w sekundach.
+`score` jest w zakresie `0..10`. `start`, `end` i `duration` są w sekundach. `score_breakdown` pokazuje wkład sygnałów do wyniku; `reasons` zawiera pozytywne uzasadnienia. `audio_signals_used` informuje, czy podano sygnały audio, a `timestamps_approximate` ostrzega, gdy czas części wypowiedzi został oszacowany z segmentu Whisper.
 
 ## Konfiguracja
 
