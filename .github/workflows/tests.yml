@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feat/etap-2-ai-clip-finder
+      - feat/etap-3-render-main
   pull_request:
     branches:
       - main
@@ -31,3 +32,7 @@ jobs:
         env:
           PYTHONPATH: src
         run: python scripts/find_clips.py --help
+      - name: Check renderer CLI
+        env:
+          PYTHONPATH: src
+        run: python scripts/render_clip.py --help
