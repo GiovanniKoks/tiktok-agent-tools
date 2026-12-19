@@ -11,9 +11,13 @@ class Segment:
     start: float
     end: float
     text: str
+    words: list[dict] | None = None
 
     def to_dict(self) -> dict:
-        return {"start": round(self.start, 3), "end": round(self.end, 3), "text": self.text.strip()}
+        result = {"start": round(self.start, 3), "end": round(self.end, 3), "text": self.text.strip()}
+        if self.words:
+            result["words"] = self.words
+        return result
 
 
 @dataclass
@@ -67,6 +71,7 @@ def transcribe_file(
     language: str | None = None,
     beam_size: int = 5,
     vad_filter: bool = True,
+    word_timestamps: bool = True,
 ) -> TranscriptionResult:
     """Transcribe media with faster-whisper (local, CPU-friendly)."""
     from faster_whisper import WhisperModel  # imported lazily for easier testing
@@ -81,6 +86,7 @@ def transcribe_file(
         language=language,  # None => auto-detect
         beam_size=beam_size,
         vad_filter=vad_filter,
+        word_timestamps=word_timestamps,
     )
 
     segs: list[Segment] = []
@@ -89,7 +95,28 @@ def transcribe_file(
         text = (s.text or "").strip()
         if not text:
             continue
-        segs.append(Segment(start=float(s.start), end=float(s.end), text=text))
+        raw_words = getattr(s, "words", None)
+        words = None
+        if raw_words:
+            words = []
+            for word in raw_words:
+                word_text = (getattr(word, "word", "") or "").strip()
+                word_start = getattr(word, "start", None)
+                word_end = getattr(word, "end", None)
+                if not word_text or word_start is None or word_end is None:
+                    continue
+                item = {
+                    "start": round(float(word_start), 3),
+                    "end": round(float(word_end), 3),
+                    "text": word_text,
+                }
+                probability = getattr(word, "probability", None)
+                if probability is not None:
+                    item["probability"] = round(float(probability), 4)
+                words.append(item)
+            if not words:
+                words = None
+        segs.append(Segment(start=float(s.start), end=float(s.end), text=text, words=words))
         parts.append(text)
 
     return TranscriptionResult(
