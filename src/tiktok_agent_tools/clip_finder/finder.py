@@ -36,6 +36,7 @@ class ClipFinder:
         scored: list[ClipCandidate] = []
         for window in build_windows(utterances, self.settings):
             result = self.scorer.score(window, lang, audio, self.settings)
+            title, summary, metadata_confidence = build_clip_metadata(window.text, lang)
             scored.append(
                 ClipCandidate(
                     start=window.start,
