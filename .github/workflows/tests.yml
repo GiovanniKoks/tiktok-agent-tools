@@ -1,0 +1,33 @@
+name: Python tests
+
+on:
+  push:
+    branches:
+      - main
+      - feat/etap-2-ai-clip-finder
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install test dependency
+        run: python -m pip install --upgrade pip pyyaml
+      - name: Compile Python files
+        env:
+          PYTHONPATH: src
+        run: python -m compileall -q src scripts tests
+      - name: Run unit tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -v
+      - name: Check Clip Finder CLI
+        env:
+          PYTHONPATH: src
+        run: python scripts/find_clips.py --help

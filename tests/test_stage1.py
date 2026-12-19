@@ -3,6 +3,8 @@ from __future__ import annotations
 import sys
 import unittest
 import tempfile
+from types import SimpleNamespace
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -11,7 +13,7 @@ from transcribe_local import resolve_effective_language
 from tiktok_agent_tools.config import load_config, ConfigError
 from tiktok_agent_tools.ingest import discover_videos, import_videos, IngestError
 from tiktok_agent_tools.highlights import select_highlights
-from tiktok_agent_tools.transcribe.whisper import Segment, segments_to_srt
+from tiktok_agent_tools.transcribe.whisper import Segment, segments_to_srt, transcribe_file
 
 
 class ConfigTests(unittest.TestCase):
@@ -137,6 +139,35 @@ class HighlightTests(unittest.TestCase):
             self.assertGreaterEqual(h.duration, 20.0)
             self.assertLessEqual(h.duration, 45.0 + 10.0)
 
+
+
+class WordTimestampTests(unittest.TestCase):
+    def test_transcription_requests_and_serializes_word_timestamps(self):
+        with tempfile.TemporaryDirectory() as td:
+            media = Path(td) / "sample.mp4"
+            media.write_bytes(b"fake media")
+            words = [
+                SimpleNamespace(start=0.1, end=0.4, word=" Hello", probability=0.98),
+                SimpleNamespace(start=0.45, end=0.8, word=" world.", probability=0.95),
+            ]
+            fake_segment = SimpleNamespace(start=0.1, end=0.8, text=" Hello world.", words=words)
+            fake_info = SimpleNamespace(language="en", language_probability=0.99, duration=1.0)
+            calls = {}
+            def fake_transcribe(*args, **kwargs):
+                calls.update(kwargs)
+                return iter([fake_segment]), fake_info
+            fake_model = SimpleNamespace(transcribe=fake_transcribe)
+            fake_module = SimpleNamespace(WhisperModel=lambda *args, **kwargs: fake_model)
+            with patch.dict(sys.modules, {"faster_whisper": fake_module}):
+                result = transcribe_file(media)
+            self.assertTrue(calls["word_timestamps"])
+            self.assertEqual(len(result.segments[0].words), 2)
+            self.assertEqual(result.to_dict()["segments"][0]["words"][1]["text"], "world.")
+            self.assertEqual(result.to_dict()["segments"][0]["words"][0]["probability"], 0.98)
+
+    def test_missing_word_timestamps_preserve_legacy_segment_json(self):
+        segment = Segment(0.0, 1.0, "Legacy segment")
+        self.assertEqual(segment.to_dict(), {"start": 0.0, "end": 1.0, "text": "Legacy segment"})
 
 if __name__ == "__main__":
     unittest.main()

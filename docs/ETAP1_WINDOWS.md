@@ -85,7 +85,7 @@ python .\scripts\transcribe_local.py --config config.yaml --input "C:\Videos\pre
 Dla każdego pliku w `output/<nazwa_pliku>/` powstaną:
 
 - `<nazwa>.srt` — napisy,
-- `<nazwa>.json` — transkrypcja z timestampami i wykrytym językiem,
+- `<nazwa>.json` — transkrypcja z timestampami segmentów i słów (gdy Whisper je zwróci) oraz wykrytym językiem,
 - `<nazwa>.highlights.json` — propozycje ciekawych fragmentów (start/end/duration/score).
 
 W `output/manifest.json` jest zbiorczy raport plus błędy.
@@ -105,5 +105,7 @@ python -m unittest discover -s tests -v
 - **`No module named faster_whisper`** — zainstaluj zależności z `requirements.txt`.
 - **`language.mode is 'manual' but language.manual_code is empty`** — ustaw kod języka lub wróć do `auto`.
 - **Model download** — pierwsze uruchomienie wymaga internetu; potem model jest lokalny.
+
+Transkrypcja domyślnie prosi faster-whisper o `word_timestamps=True`. JSON zachowuje dotychczasowe pola segmentów (`start`, `end`, `text`) i dodaje opcjonalną tablicę `words` z `start`, `end`, `text` oraz `probability`. Jeśli backend nie zwróci słów, pole `words` jest pomijane, więc starszy format pozostaje poprawny. Testy używają mocka faster-whisper — nie potwierdzają jakości ani szybkości rzeczywistej transkrypcji.
 
 Etap 1 nie pobiera z Twitcha i nie publikuje na TikToku.

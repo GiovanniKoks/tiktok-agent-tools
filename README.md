@@ -16,10 +16,18 @@ Zestaw darmowych narzędzi (Windows, CPU) do przygotowywania krótkich filmów T
 - **Brak płatnych abonamentów/usług**.
 - Tylko materiały, do których masz prawa lub wyraźną zgodę.
 
-## Etap 1 (ta wersja)
+## Etap 1
 Działa import lokalnych plików `.mp4`, `.mov`, `.mkv`, automatyczne wykrywanie języka (lub ręczne ustawienie), transkrypcja przez `faster-whisper` na CPU (`int8`), zapis plików `SRT`/`JSON` oraz propozycje ciekawych fragmentów z konfigurowalną długością klipów.
 
 Szczegóły uruchomienia: [`docs/ETAP1_WINDOWS.md`](docs/ETAP1_WINDOWS.md).
+
+## Etap 2 (ta wersja)
+`AI Clip Finder` czyta transkrypcję JSON z Etapu 1 (z znacznikami czasu) i wybiera najlepsze krótkie fragmenty. Obecnie używa deterministycznej heurystyki tekstowej z opcjonalnymi sygnałami audio (cisza/głośność), z jawnie opisanym interfejsem na przyszły lokalny model AI. Nie rozpoznaje emocji z obrazu, mimiki ani twarzy.
+
+Szczegóły i przykłady: [`docs/ETAP2_WINDOWS.md`](docs/ETAP2_WINDOWS.md).
+
+## Integracje open source
+Decyzja i plan integracji Open Clipper, PySceneDetect oraz ocena Cutroom/ClippyMe: [docs/OPEN_SOURCE_INTEGRATION.md](docs/OPEN_SOURCE_INTEGRATION.md). Integracje pozostają opcjonalne; obecny pipeline działa niezależnie.
 
 ## Struktura (plan)
 ```text
@@ -31,18 +39,22 @@ Szczegóły uruchomienia: [`docs/ETAP1_WINDOWS.md`](docs/ETAP1_WINDOWS.md).
 ├─ docs/                 # workflow, checklista prawna, raporty
 ├─ scripts/              # entrypointy (PowerShell/Python)
 │  ├─ transcribe_local.py
+│  ├─ find_clips.py
 │  ├─ run_pipeline.ps1
-│  └─ run_pipeline.bat
+│  ├─ run_pipeline.bat
+│  ├─ run_clip_finder.ps1
+│  └─ run_clip_finder.bat
 ├─ src/
 │  └─ tiktok_agent_tools/
 │     ├─ config.py
 │     ├─ ingest/         # import lokalnych materiałów
 │     ├─ transcribe/     # transkrypcja i napisy (SRT/JSON)
 │     ├─ highlights/     # wybór fragmentów (Etap 1: propozycje)
+│     ├─ clip_finder/    # AI Clip Finder (Etap 2: heurystyka + seam pod model)
 │     ├─ render/         # render 9:16 + napisy (Etap 3)
 │     ├─ metadata/       # opis, hashtagi, hook (Etap 4)
 │     └─ qa/              # kontrola jakości (Etap 5)
-├─ tests/                # testy modułów Etapu 1
+├─ tests/                # testy Etapu 1 i Etapu 2 + fixtures JSON
 ├─ templates/            # szablony opisów/hashtagów
 └─ work/                 # pliki robocze (ignorowane)
 ```
@@ -95,6 +107,10 @@ Szczegóły uruchomienia: [`docs/ETAP1_WINDOWS.md`](docs/ETAP1_WINDOWS.md).
    ```powershell
    .\scripts\run_pipeline.ps1 -Input "C:\Videos\prezentacja.mp4"
    ```
+7. Znajdź najlepsze fragmenty z wygenerowanej transkrypcji JSON:
+   ```powershell
+   .\scripts\run_clip_finder.ps1 -Transcript ".\work\output\transkrypcja.json" -TopK 3
+   ```
 
 ## Język (auto-detect + ręczne ustawienie)
 - **Jedyne źródło ustawień języka:** sekcja `language` w `config.yaml`.
@@ -105,9 +121,10 @@ Szczegóły uruchomienia: [`docs/ETAP1_WINDOWS.md`](docs/ETAP1_WINDOWS.md).
 
 ## Plan pipeline (kolejne etapy)
 1. **[x] Ingest + Transcribe** – import `.mp4/.mov/.mkv`, transkrypcja CPU do SRT/JSON, propozycje fragmentów.
-2. [ ] **Render** – eksport pionowy 1080x1920, napisy, normalizacja audio.
-3. [ ] **Metadata** – opis, hashtagi, hook, raport paczki.
-4. [ ] **QA** – kontrola techniczna i checklista przed publikacją.
+2. **[x] AI Clip Finder** – wybór fragmentów z transkrypcji ze znacznikami czasu, deduplikacja, uzasadnienia, język z pliku.
+3. [ ] **Render** – eksport pionowy 1080x1920, napisy, normalizacja audio.
+4. [ ] **Metadata** – opis, hashtagi, hook, raport paczki.
+5. [ ] **QA** – kontrola techniczna i checklista przed publikacją.
 
 ## Zasady legalności i jakości (obowiązkowe)
 - Używaj wyłącznie materiałów: własnych, na licencji pozwalającej na reuse, lub z pisemną/wyraźną zgodą.
@@ -119,6 +136,7 @@ Szczegóły uruchomienia: [`docs/ETAP1_WINDOWS.md`](docs/ETAP1_WINDOWS.md).
 ## Status
 - [x] Etap 0: struktura + pliki bazowe
 - [x] Etap 1: import + transkrypcja + propozycje fragmentów
-- [ ] Etap 2: rendery 9:16 (ujęte w planie jako Render)
-- [ ] Etap 3: metadane
-- [ ] Etap 4: QA i raportowanie
+- [x] Etap 2: AI Clip Finder (heurystyka tekstowa/audio, deduplikacja, interfejs pod model lokalny)
+- [ ] Etap 3: render 9:16
+- [ ] Etap 4: metadane
+- [ ] Etap 5: QA i raportowanie
