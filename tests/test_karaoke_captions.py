@@ -31,7 +31,7 @@ class KaraokeCaptionTests(unittest.TestCase):
             ]}])
 
     def test_font_name_rejects_ass_delimiters_and_newlines(self):
-        for font_name in ("Arial,Injected", "Arial\\nInjected", "Arial\\rInjected"):
+        for font_name in ("Arial,Injected", "Arial\nInjected", "Arial\rInjected"):
             with self.subTest(font_name=font_name), self.assertRaises(ValueError):
                 word_segments_to_ass([], font_name=font_name)
 
