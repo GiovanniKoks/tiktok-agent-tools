@@ -49,6 +49,8 @@ def load_transcript(path: str | Path) -> tuple[list[Segment], str, str]:
         start = _number(raw.get("start", 0.0), f"segment {index} start")
         end = _number(raw.get("end", 0.0), f"segment {index} end")
         text = str(raw.get("text", "") or "").strip()
+        if start < 0 or end < 0:
+            raise ClipFinderInputError(f"Segment {index} timestamps must be non-negative.")
         if end < start:
             raise ClipFinderInputError(f"Segment {index} end is earlier than start.")
         if text:
@@ -60,14 +62,15 @@ def load_transcript(path: str | Path) -> tuple[list[Segment], str, str]:
     return segments, language, source_file
 
 
-def _pair(raw: Any, first: str, second: str, label: str) -> tuple[float, float] | None:
+def _pair(raw: Any, first: str, second: str, label: str) -> tuple[float, float]:
     if isinstance(raw, dict):
-        if first not in raw or second not in raw:
-            return None
+        missing = [key for key in (first, second) if key not in raw]
+        if missing:
+            raise ClipFinderInputError(f"{label} is missing required field(s): {', '.join(missing)}")
         return _number(raw[first], f"{label} {first}"), _number(raw[second], f"{label} {second}")
     if isinstance(raw, (list, tuple)) and len(raw) >= 2:
         return _number(raw[0], f"{label} first"), _number(raw[1], f"{label} second")
-    return None
+    raise ClipFinderInputError(f"{label} must contain {first} and {second} values.")
 
 
 def load_audio_signals(path: str | Path | None) -> AudioSignals:
@@ -83,20 +86,34 @@ def load_audio_signals(path: str | Path | None) -> AudioSignals:
     if not isinstance(data, dict):
         raise ClipFinderInputError("Audio signals JSON must be an object.")
 
+    silences_raw = data.get("silences", [])
+    volume_raw = data.get("volume", [])
+    if silences_raw is None:
+        silences_raw = []
+    if volume_raw is None:
+        volume_raw = []
+    if not isinstance(silences_raw, list):
+        raise ClipFinderInputError("Audio signals 'silences' must be a list.")
+    if not isinstance(volume_raw, list):
+        raise ClipFinderInputError("Audio signals 'volume' must be a list.")
+
     silences: list[Silence] = []
-    for index, raw in enumerate(data.get("silences") or []):
-        pair = _pair(raw, "start", "end", f"silence {index}")
-        if pair is not None and pair[1] >= pair[0]:
-            silences.append(Silence(start=pair[0], end=pair[1]))
+    for index, raw in enumerate(silences_raw):
+        start, end = _pair(raw, "start", "end", f"silence {index}")
+        if start < 0 or end < 0:
+            raise ClipFinderInputError(f"Silence {index} timestamps must be non-negative.")
+        if end < start:
+            raise ClipFinderInputError(f"Silence {index} end is earlier than start.")
+        silences.append(Silence(start=start, end=end))
 
     volume: list[VolumePoint] = []
-    for index, raw in enumerate(data.get("volume") or []):
-        pair = _pair(raw, "time", "level", f"volume {index}")
-        if pair is not None:
-            level = pair[1]
-            if level > 1.0:
-                level = max(0.0, min(1.0, (level + 60.0) / 60.0))
-            volume.append(VolumePoint(time=pair[0], level=max(0.0, min(1.0, level))))
+    for index, raw in enumerate(volume_raw):
+        timestamp, level = _pair(raw, "time", "level", f"volume {index}")
+        if timestamp < 0:
+            raise ClipFinderInputError(f"Volume point {index} time must be non-negative.")
+        if level > 1.0:
+            level = max(0.0, min(1.0, (level + 60.0) / 60.0))
+        volume.append(VolumePoint(time=timestamp, level=max(0.0, min(1.0, level))))
 
     return AudioSignals(silences=silences, volume=volume)
 
