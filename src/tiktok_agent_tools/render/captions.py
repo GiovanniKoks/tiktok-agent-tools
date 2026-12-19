@@ -34,7 +34,7 @@ def word_segments_to_ass(
         end_limit = float(clip_end) if clip_end is not None else math.inf
     except (TypeError, ValueError, OverflowError) as exc:
         raise ValueError("Clip bounds must be numeric.") from exc
-    if not math.isfinite(start_limit) or start_limit < 0 or end_limit <= start_limit:
+    if not math.isfinite(start_limit) or start_limit < 0 or (clip_end is not None and not math.isfinite(end_limit)) or end_limit <= start_limit:
         raise ValueError("Clip bounds must satisfy 0 <= clip_start < clip_end.")
     if any(isinstance(v, bool) or not isinstance(v, int) or v <= 0 for v in (width, height, font_size)):
         raise ValueError("ASS dimensions and font size must be positive integers.")
