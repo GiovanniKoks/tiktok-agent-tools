@@ -238,7 +238,8 @@ class HeuristicScorer:
         humor = _count_words(tokens, _HUMOR_MARKERS) > 0 or _phrase_present(text, _HUMOR_PHRASES)
         surprise = _phrase_present(text, _SURPRISE) and (contrast or evidence or resolution)
         story = len(window.utterances) >= 3 and _count_words(tokens, _STORY) > 0 and resolution
-        if question: add("hook_question", .25 if answer else -.15, "pytanie z odpowiedzią" if answer else "pytanie samo w sobie nie jest hookiem")\n        if "?" in text or "!" in text: add("punctuation_energy", .01, "interpunkcja zapisana diagnostycznie; nie jest dowodem jakości")
+        if question: add("hook_question", .25 if answer else -.15, "pytanie z odpowiedzią" if answer else "pytanie samo w sobie nie jest hookiem")
+        if "?" in text or "!" in text: add("punctuation_energy", .01, "interpunkcja zapisana diagnostycznie; nie jest dowodem jakości")
         if answer: add("answer_in_clip", .65, "pytanie otrzymuje odpowiedź lub wyjaśnienie w klipie")
         if resolution: add("resolution", .7, "obecne wyjaśnienie lub domknięcie historii")
         if humor: add("humor_signal", 1.0, "tekst zawiera jawny sygnał żartu/śmiechu; heurystyka")
