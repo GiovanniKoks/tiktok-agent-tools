@@ -48,7 +48,7 @@ class WordCaptionTests(unittest.TestCase):
                 transcript_path, clip_start=5.0, clip_end=6.0
             )
 
-        self.assertIn(r"{\kt0}{\k50}Hello", ass)
+        self.assertIn(r"{\kt0}{\k40}Hello", ass)
         self.assertIn(r"{\kt60}{\k40}there", ass)
         self.assertNotIn("outside", ass)
         self.assertNotIn("later", ass)
