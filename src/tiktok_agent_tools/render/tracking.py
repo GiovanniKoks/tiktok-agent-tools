@@ -126,8 +126,10 @@ def track_faces_in_video(
                     good = []
                 if len(good) >= min_points:
                     old_center = previous_center
-                    dx = float(good[:, 0].mean() - points[:, 0].mean())
-                    dy = float(good[:, 1].mean() - points[:, 1].mean())
+                    old_mean = points.reshape(-1, 2).mean(axis=0)
+                    new_mean = good.reshape(-1, 2).mean(axis=0)
+                    dx = float(new_mean[0] - old_mean[0])
+                    dy = float(new_mean[1] - old_mean[1])
                     previous_center = (
                         min(width, max(0.0, old_center[0] + dx)),
                         min(height, max(0.0, old_center[1] + dy)),
