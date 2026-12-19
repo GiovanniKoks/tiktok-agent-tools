@@ -53,8 +53,34 @@ def load_transcript(path: str | Path) -> tuple[list[Segment], str, str]:
             raise ClipFinderInputError(f"Segment {index} timestamps must be non-negative.")
         if end < start:
             raise ClipFinderInputError(f"Segment {index} end is earlier than start.")
+        raw_words = raw.get("words")
+        parsed_words = None
+        if raw_words is not None:
+            if not isinstance(raw_words, list):
+                raise ClipFinderInputError(f"Segment {index} words must be a list when provided.")
+            parsed_words = []
+            previous_word_end = start
+            for word_index, word in enumerate(raw_words):
+                if not isinstance(word, dict):
+                    raise ClipFinderInputError(f"Segment {index} word {word_index} must be an object.")
+                word_start = _number(word.get("start"), f"segment {index} word {word_index} start")
+                word_end = _number(word.get("end"), f"segment {index} word {word_index} end")
+                word_text = str(word.get("text", "") or "").strip()
+                if not word_text:
+                    raise ClipFinderInputError(f"Segment {index} word {word_index} text must not be empty.")
+                if word_start < 0 or word_end < word_start:
+                    raise ClipFinderInputError(f"Segment {index} word {word_index} has invalid timestamps.")
+                if word_start < previous_word_end - 0.05:
+                    raise ClipFinderInputError(f"Segment {index} word timestamps must be ordered and non-overlapping.")
+                if word_start < start - 0.05 or word_end > end + 0.05:
+                    raise ClipFinderInputError(f"Segment {index} word timestamps must stay within the segment.")
+                item = {"start": word_start, "end": word_end, "text": word_text}
+                if "probability" in word:
+                    item["probability"] = _number(word["probability"], f"segment {index} word {word_index} probability")
+                parsed_words.append(item)
+                previous_word_end = word_end
         if text:
-            segments.append(Segment(start=start, end=end, text=text))
+            segments.append(Segment(start=start, end=end, text=text, words=parsed_words))
 
     segments.sort(key=lambda s: s.start)
     language = str(data.get("language") or "unknown").strip() or "unknown"
