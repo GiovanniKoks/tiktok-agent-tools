@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -15,9 +16,12 @@ class ClipFinderInputError(ValueError):
 
 def _number(value: Any, name: str) -> float:
     try:
-        return float(value)
+        number = float(value)
     except (TypeError, ValueError) as e:
-        raise ClipFinderInputError(f"{name} must be a number, got: {value!r}") from e
+        raise ClipFinderInputError(f"{name} must be a finite number, got: {value!r}") from e
+    if not math.isfinite(number):
+        raise ClipFinderInputError(f"{name} must be a finite number, got: {value!r}")
+    return number
 
 
 def load_transcript(path: str | Path) -> tuple[list[Segment], str, str]:
