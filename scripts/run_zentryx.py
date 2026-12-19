@@ -10,8 +10,8 @@ from tiktok_agent_tools.clip_finder.io import candidates_to_json
 from tiktok_agent_tools.clip_finder.models import FinderSettings
 from tiktok_agent_tools.config import ConfigError, load_config
 from tiktok_agent_tools.ingest import IngestError, import_videos
-from tiktok_agent_tools.qa import QAUnavailable, inspect_clip
-from tiktok_agent_tools.render import RenderError, render_clip
+from tiktok_agent_tools.qa import inspect_clip
+from tiktok_agent_tools.render import render_clip
 from tiktok_agent_tools.transcribe import save_transcription, transcribe_file
 from tiktok_agent_tools.transcribe.whisper import Segment
 
@@ -35,11 +35,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         help="Reuse existing per-video transcript JSON instead of running Whisper.")
     parser.add_argument("--skip-render", action="store_true", help="Only transcribe and select clips.")
     parser.add_argument("--overwrite", action="store_true", help="Replace existing rendered MP4/ASS files.")
-    parser.add_argument("--width", type=int, default=1080)
-    parser.add_argument("--height", type=int, default=1920)
-    parser.add_argument("--preset", default="medium",
+    parser.add_argument("--width", type=int)
+    parser.add_argument("--height", type=int)
+    parser.add_argument("--preset",
                         choices=["ultrafast", "superfast", "veryfast", "faster", "fast", "medium"])
-    parser.add_argument("--crf", type=int, default=18)
+    parser.add_argument("--crf", type=int)
     return parser.parse_args(argv)
 
 
@@ -138,6 +138,11 @@ def main(argv: list[str] | None = None) -> int:
 
     transcription = cfg.transcription
     highlights = cfg.highlights
+    render_config = cfg.raw.get("render", {})
+    args.width = int(args.width if args.width is not None else render_config.get("width", 1080))
+    args.height = int(args.height if args.height is not None else render_config.get("height", 1920))
+    args.preset = args.preset or str(render_config.get("preset", "medium"))
+    args.crf = int(args.crf if args.crf is not None else render_config.get("crf", 18))
     settings = FinderSettings(
         min_seconds=float(args.min_seconds if args.min_seconds is not None else highlights.get("min_seconds", 20)),
         max_seconds=float(args.max_seconds if args.max_seconds is not None else highlights.get("max_seconds", 45)),
@@ -175,6 +180,7 @@ def main(argv: list[str] | None = None) -> int:
         },
         "videos": [],
         "errors": [],
+        "qa_failures": [],
     }
 
     print(f"ZENTRYX AI | videos: {len(items)}")
@@ -227,7 +233,6 @@ def main(argv: list[str] | None = None) -> int:
 
             if not args.skip_render:
                 for index, candidate in enumerate(candidates, start=1):
-                    safe_title = "".join(ch for ch in candidate.title if ch.isalnum() or ch in "-_ ").strip()
                     filename = f"clip_{index:02d}_{int(candidate.start):04d}s.mp4"
                     target = video_dir / "clips" / filename
                     rendered = _render_candidate(source, transcript_json, transcript_srt, candidate, target, args)
@@ -243,16 +248,21 @@ def main(argv: list[str] | None = None) -> int:
                         **rendered,
                     }
                     record["clips"].append(clip_record)
+                    if not rendered["qa_passed"]:
+                        manifest["qa_failures"].append({
+                            "source": str(source), "video": rendered["video"],
+                            "issues": rendered["qa_issues"],
+                        })
                     print(f"    clip {index}: {'QA PASS' if rendered['qa_passed'] else 'QA FAIL'} -> {target}")
             manifest["videos"].append(record)
-        except (Exception) as exc:  # Keep processing other source files; report every failure.
+        except Exception as exc:  # Keep processing other source files; report every failure.
             manifest["errors"].append({"source": str(source), "error": str(exc)})
             print(f"  [ERROR] {source.name}: {exc}", file=sys.stderr)
 
     manifest_path = output_dir / "zentryx_manifest.json"
     _write_json(manifest_path, manifest)
     print(f"Manifest: {manifest_path.resolve()}")
-    if manifest["errors"]:
+    if manifest["errors"] or manifest["qa_failures"]:
         return 1
     return 0
 
