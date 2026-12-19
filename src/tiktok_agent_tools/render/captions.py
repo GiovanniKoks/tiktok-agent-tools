@@ -28,7 +28,7 @@ def word_segments_to_ass(
     width: int = 1080,
     height: int = 1920,
     font_name: str = "Arial",
-    font_size: int = 62,
+    font_size: int = 72,
 ) -> str:
     """Create ASS karaoke captions from absolute per-word source timestamps."""
     try:
@@ -52,7 +52,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,{font_name},{font_size},&H00FFFFFF,&H0000D7FF,&H00101010,&H80000000,1,0,0,0,100,100,0,0,1,4,1,2,70,70,180,1
+Style: Default,{font_name},{font_size},&H00FFFFFF,&H0000D7FF,&H00101010,&H80000000,1,0,0,0,100,100,0,0,1,4,1,2,70,70,560,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
