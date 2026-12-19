@@ -127,12 +127,13 @@ Dodano opcjonalne wykrywanie twarzy YuNet/OpenCV i planowanie kadru 9:16 wokół
 - **Zakres (`language.apply_to`):** transkrypcja, napisy, opisy/metadane i teksty w filmie.
 - System obsługuje kampanie z różnych platform (np. Whop i inne) i nie jest ograniczony do jednego języka ani kraju.
 
-## Plan pipeline (kolejne etapy)
-1. **[x] Ingest + Transcribe** – import `.mp4/.mov/.mkv`, transkrypcja CPU do SRT/JSON, propozycje fragmentów.
-2. **[x] AI Clip Finder** – wybór fragmentów z transkrypcji ze znacznikami czasu, deduplikacja, uzasadnienia, język z pliku.
-3. [ ] **Render** – eksport pionowy 1080x1920, napisy, normalizacja audio.
-4. [ ] **Metadata** – opis, hashtagi, hook, raport paczki.
-5. [ ] **QA** – kontrola techniczna i checklista przed publikacją.
+## Plan pipeline i rzeczywisty zakres
+1. **[x] Import i transkrypcja** – lokalne pliki, transkrypcja CPU oraz eksport SRT/JSON; dostępne są także znaczniki czasu słów, jeśli model je zwróci.
+2. **[x] AI Clip Finder (heurystyczny)** – propozycje fragmentów na podstawie transkrypcji i opcjonalnych sygnałów audio, deduplikacja oraz uzasadnienia. To nie jest jeszcze model generatywny analizujący obraz ani pełne rozumienie kontekstu.
+3. **[x] Renderer bazowy** – FFmpeg, eksport 9:16, przycinanie oraz opcjonalne napisy SRT/ASS. Generator ASS obsługuje znaczniki czasu poszczególnych słów (Karaoke); końcowy wygląd i synchronizację należy zweryfikować na wyrenderowanym materiale.
+4. **[~] Metadane klipu** – w PR #13 rozwijane są tytuł, podsumowanie i poziom pewności oparte na transkrypcji. Obecna metoda jest ekstrakcyjna i zachowawcza, nie jest pełnym generowaniem marketingowego copy ani automatycznym tłumaczeniem.
+5. **[x] Podstawowe QA techniczne** – kontrola parametrów pliku przez FFprobe. Nie zastępuje oceny treści, praw, czytelności napisów ani jakości montażu.
+6. **[ ] Automatyczne dzielenie historii** – nie jest jeszcze zaimplementowane. Pojedynczy klip ma być domyślny; podział na Part 1/Part 2 tylko dla dłuższej, spójnej historii, gdy oba fragmenty mają sensowną wartość samodzielną.
 
 ## Zasady legalności i jakości (obowiązkowe)
 - Używaj wyłącznie materiałów: własnych, na licencji pozwalającej na reuse, lub z pisemną/wyraźną zgodą.
@@ -141,13 +142,17 @@ Dodano opcjonalne wykrywanie twarzy YuNet/OpenCV i planowanie kadru 9:16 wokół
 - Przed publikacją sprawdź: prawa, jakość audio/wideo, czytelność napisów, brak wrażliwych treści.
 - Publikuj tylko, gdy masz wymagane uprawnienia do konta/kampanii.
 
-## Status
-- [x] Etap 0: struktura + pliki bazowe
-- [x] Etap 1: import + transkrypcja + propozycje fragmentów
-- [x] Etap 2: AI Clip Finder (heurystyka tekstowa/audio, deduplikacja, interfejs pod model lokalny)
-- [x] Etap 3: render 9:16
-- [ ] Etap 4: metadane
-- [x] Etap 5: podstawowe QA techniczne (ffprobe)
+## Status projektu
+- [x] Fundament projektu i konfiguracja
+- [x] Import oraz transkrypcja lokalna
+- [x] Heurystyczny Clip Finder
+- [x] Podstawowy renderer 9:16 i obsługa napisów
+- [x] Podstawowe QA techniczne FFprobe
+- [~] Metadane klipów — rozwój w PR #13; funkcjonalność pozostaje ekstrakcyjna i wymaga dalszej walidacji
+- [ ] Konserwatywne wykrywanie historii nadających się do podziału na części
+
+Status oznacza dostępność bazowego modułu, a nie gotowość kompletnego, bezobsługowego pipeline'u publikacyjnego. Integracje między etapami i wynik końcowy nadal wymagają testów.
+
 
 
 ## Etap 5 — techniczne QA klipu
