@@ -44,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
             output_path.parent.mkdir(parents=True, exist_ok=True)
             descriptor, temporary_name = tempfile.mkstemp(
                 prefix=f".{sidecar_path.stem}.",
-                suffix=".ass.tmp",
+                suffix=".tmp.ass",
                 dir=str(output_path.parent),
             )
             os.close(descriptor)
