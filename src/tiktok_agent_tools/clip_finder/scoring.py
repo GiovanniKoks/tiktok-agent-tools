@@ -191,7 +191,23 @@ def _audio_cues(window: CandidateWindow, audio: AudioSignals) -> tuple[list[tupl
     if not audio.available:
         return [], False
     duration = max(window.duration, 0.1)
-    silence = sum(max(0.0, min(window.end, s.end) - max(window.start, s.start)) for s in audio.silences)
+    # Merge overlapping silence intervals before measuring their coverage.
+    # Otherwise overlapping detector windows can count the same silence twice.
+    intervals = sorted(
+        (max(window.start, s.start), min(window.end, s.end))
+        for s in audio.silences
+        if s.end > window.start and s.start < window.end
+    )
+    silence = 0.0
+    if intervals:
+        merged_start, merged_end = intervals[0]
+        for start, end in intervals[1:]:
+            if start <= merged_end:
+                merged_end = max(merged_end, end)
+            else:
+                silence += merged_end - merged_start
+                merged_start, merged_end = start, end
+        silence += merged_end - merged_start
     ratio = min(1.0, silence / duration)
     levels = [(p.time, _clamped_level(p.level)) for p in audio.volume if window.start <= p.time <= window.end + 1.5]
     tail = window.start + duration * .75
