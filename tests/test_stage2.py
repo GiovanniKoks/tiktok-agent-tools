@@ -67,6 +67,10 @@ class SettingsTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     FinderSettings(top_k=value)
 
+    def test_fractional_top_k_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "top_k"):
+            FinderSettings(top_k=1.5)
+
     def test_settings_are_clamped(self):
         settings = FinderSettings(
             min_seconds=0.2,
