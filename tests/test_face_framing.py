@@ -24,7 +24,7 @@ class FaceFramingTests(unittest.TestCase):
         crop = plan_vertical_crop(1920, 1080, faces)
         self.assertEqual(crop.height, 1080)
         self.assertEqual(crop.width, 608)
-        self.assertGreater(crop.x, 900)
+        self.assertAlmostEqual(crop.x + crop.width / 2, 750, delta=1)
         self.assertLessEqual(crop.x + crop.width, 1920)
 
     def test_crop_is_clamped_at_frame_edges(self):
