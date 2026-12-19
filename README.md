@@ -63,7 +63,7 @@ Renderer FFmpeg generuje klipy 9:16, obsługuje trim i opcjonalne napisy SRT/ASS
 Dodano opcjonalne śledzenie twarzy YuNet + Lucas–Kanade optical flow oraz płynne przesuwanie kadru 9:16 w FFmpeg. Poziom zoomu jest stały w obrębie klipu. Nie jest to śledzenie aktywnego mówcy. Model można pobrać i zweryfikować poleceniem `python scripts/download_face_model.py`. Szczegóły: [docs/ETAP4_FACE_FRAMING.md](docs/ETAP4_FACE_FRAMING.md).
 
 ## Smart Zoom (planowanie kadru)
-Moduł `render.zoom` planuje stabilne okna kadru 9:16 na podstawie punktów zainteresowania ze znacznikami czasu, z kontrolowanym przybliżeniem i wygładzaniem ruchu. To warstwa planowania — nie wykrywa jeszcze samodzielnie obiektów w gameplayu i nie jest jeszcze podłączona do renderera FFmpeg. Szczegóły: [docs/SMART_ZOOM.md](docs/SMART_ZOOM.md).
+Moduł `render.zoom` planuje stabilne okna kadru 9:16 na podstawie punktów zainteresowania ze znacznikami czasu, z kontrolowanym przybliżeniem i wygładzaniem ruchu. W pipeline jest już podłączony do opcjonalnego trackera twarzy i renderera FFmpeg. Automatyczne wykrywanie celownika, przeciwników i zdarzeń gameplayowych pozostaje poza zakresem obecnego trackera. Szczegóły: [docs/SMART_ZOOM.md](docs/SMART_ZOOM.md).
 
 ## Struktura (plan)
 ```text
