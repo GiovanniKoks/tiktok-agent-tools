@@ -111,7 +111,7 @@ Moduł `render.zoom` planuje stabilne okna kadru 9:16 na podstawie punktów zain
    ffmpeg -version
    ```
 
-## Szybki start (Windows / PowerShell / CMD)
+## Aplikacja desktopowa Windows (nowość)\n\nMożesz uruchomić ZENTRYX w prostym oknie zamiast wpisywać komendy ręcznie. Po instalacji Python 3.11+ i FFmpeg kliknij dwukrotnie `ZENTRYX_START.bat`, wybierz film i ustaw liczbę oraz długość klipów. Szczegóły: [docs/ZENTRYX_DESKTOP.md](docs/ZENTRYX_DESKTOP.md).\n\n## Szybki start (Windows / PowerShell / CMD)
 > Etap 1 wymaga zależności z `requirements.txt`.
 
 1. Sklonuj repo i wejdź do folderu.
