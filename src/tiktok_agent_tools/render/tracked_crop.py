@@ -54,11 +54,19 @@ def build_tracked_crop_filter(
     max_zoom: float = 1.35,
     smoothing: float = 0.3,
 ) -> str:
-    """Build a time-varying FFmpeg crop filter from face-tracking observations."""
+    """Build a smoothly panning, fixed-size FFmpeg crop from face observations.
+
+    FFmpeg evaluates crop width/height at initialization and x/y per frame.
+    Therefore zoom is held at max_zoom for this crop while the crop position
+    follows the smoothed face trajectory. This avoids unsupported dynamic
+    width/height expressions and keeps the filter compatible with FFmpeg 7.
+    """
     if not (math.isfinite(clip_start) and math.isfinite(clip_end) and 0 <= clip_start < clip_end):
         raise ValueError("Clip range must satisfy finite 0 <= start < end.")
     if output_width < 2 or output_height < 2 or output_width % 2 or output_height % 2:
         raise ValueError("Output dimensions must be positive even numbers.")
+    if not math.isfinite(max_zoom) or not 1 <= max_zoom <= 3:
+        raise ValueError("max_zoom must be finite and between 1 and 3.")
     source_width, source_height = probe_video_size(video_path)
     selected = [
         FocusObservation(
@@ -71,7 +79,6 @@ def build_tracked_crop_filter(
     if not selected:
         raise ValueError("No face-tracking observations overlap this clip.")
     selected.sort(key=lambda item: item.timestamp)
-    # Keep timestamps strictly increasing if a source reports duplicate frame times.
     deduped: list[FocusObservation] = []
     for item in selected:
         if deduped and item.timestamp <= deduped[-1].timestamp:
@@ -82,16 +89,27 @@ def build_tracked_crop_filter(
         aspect_width=output_width, aspect_height=output_height,
         max_zoom=max_zoom, smoothing=smoothing,
     )
+    target_ratio = output_width / output_height
+    if source_width / source_height >= target_ratio:
+        base_width = round(source_height * target_ratio)
+        base_height = source_height
+    else:
+        base_width = source_width
+        base_height = round(source_width / target_ratio)
+    crop_width = max(2, min(source_width, round(base_width / max_zoom)))
+    crop_height = max(2, min(source_height, round(crop_width / target_ratio)))
+    if crop_height > base_height / max_zoom + 1:
+        crop_height = max(2, round(base_height / max_zoom))
+        crop_width = max(2, min(source_width, round(crop_height * target_ratio)))
     times = [frame.timestamp for frame in frames]
-    values = {
-        "w": [float(frame.width) for frame in frames],
-        "h": [float(frame.height) for frame in frames],
-        "x": [float(frame.x) for frame in frames],
-        "y": [float(frame.y) for frame in frames],
-    }
-    # Crop coordinates/dimensions are interpolated per output frame. FFmpeg
-    # evaluates these expressions at frame rate, producing smooth camera motion.
-    return "crop=" + ":".join(
-        f"{key}='{_piecewise_expression(times, series)}'"
-        for key, series in values.items()
-    ) + ":eval=frame"
+    x_values, y_values = [], []
+    for frame in frames:
+        center_x = frame.x + frame.width / 2
+        center_y = frame.y + frame.height / 2
+        x_values.append(float(max(0, min(source_width - crop_width, round(center_x - crop_width / 2)))))
+        y_values.append(float(max(0, min(source_height - crop_height, round(center_y - crop_height / 2)))))
+    return (
+        f"crop=w={crop_width}:h={crop_height}:"
+        f"x='{_piecewise_expression(times, x_values)}':"
+        f"y='{_piecewise_expression(times, y_values)}'"
+    )
