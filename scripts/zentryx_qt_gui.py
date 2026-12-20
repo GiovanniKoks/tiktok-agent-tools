@@ -8,11 +8,12 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QEasingCurve, QProcess, QPropertyAnimation, Qt
-from PySide6.QtGui import QFont, QTextCursor
+from PySide6.QtGui import QColor, QFont, QTextCursor
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QFileDialog, QFrame, QGraphicsOpacityEffect,
     QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMessageBox, QPushButton,
     QProgressBar, QVBoxLayout, QWidget, QTextEdit, QGridLayout,
+    QScrollArea, QGraphicsDropShadowEffect,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,13 +39,13 @@ class AnimatedButton(QPushButton):
         effect.setOpacity(1.0)
         self.setGraphicsEffect(effect)
         self._hover_animation = QPropertyAnimation(effect, b"opacity", self)
-        self._hover_animation.setDuration(150)
+        self._hover_animation.setDuration(180)
         self._hover_animation.setEasingCurve(QEasingCurve.OutCubic)
 
     def enterEvent(self, event):
         self._hover_animation.stop()
         self._hover_animation.setStartValue(self.graphicsEffect().opacity())
-        self._hover_animation.setEndValue(0.88)
+        self._hover_animation.setEndValue(0.94)
         self._hover_animation.start()
         super().enterEvent(event)
 
@@ -61,6 +62,11 @@ class Card(QFrame):
         super().__init__(parent)
         self.setObjectName("card")
         self.setFrameShape(QFrame.NoFrame)
+        shadow = QGraphicsDropShadowEffect(self)
+        shadow.setBlurRadius(26)
+        shadow.setOffset(0, 5)
+        shadow.setColor(QColor(0, 0, 0, 72))
+        self.setGraphicsEffect(shadow)
 
 
 class ZentryxWindow(QMainWindow):
@@ -142,8 +148,8 @@ class ZentryxWindow(QMainWindow):
         content = QWidget()
         content.setObjectName("content")
         main = QVBoxLayout(content)
-        main.setContentsMargins(34, 28, 34, 26)
-        main.setSpacing(16)
+        main.setContentsMargins(38, 30, 38, 32)
+        main.setSpacing(19)
 
         header = QHBoxLayout()
         titles = QVBoxLayout()
@@ -163,6 +169,14 @@ class ZentryxWindow(QMainWindow):
         self.status_pill.setObjectName("statusReady")
         self.status_pill.setAlignment(Qt.AlignCenter)
         self.status_pill.setFixedHeight(34)
+        self.status_opacity = QGraphicsOpacityEffect(self.status_pill)
+        self.status_pill.setGraphicsEffect(self.status_opacity)
+        self.status_pulse = QPropertyAnimation(self.status_opacity, b"opacity", self)
+        self.status_pulse.setDuration(1250)
+        self.status_pulse.setStartValue(0.78)
+        self.status_pulse.setEndValue(1.0)
+        self.status_pulse.setEasingCurve(QEasingCurve.InOutSine)
+        self.status_pulse.setLoopCount(-1)
         header.addWidget(self.status_pill, 0, Qt.AlignTop)
         main.addLayout(header)
 
@@ -260,8 +274,14 @@ class ZentryxWindow(QMainWindow):
         console_layout.addWidget(self.log, 1)
         main.addWidget(console, 1)
 
+        scroll = QScrollArea()
+        scroll.setObjectName("contentScroll")
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        scroll.setWidget(content)
         shell.addWidget(sidebar)
-        shell.addWidget(content, 1)
+        shell.addWidget(scroll, 1)
         self.log.append("ZENTRYX Studio gotowy. Wybierz materiał źródłowy, aby rozpocząć.")
 
     def _nav_item(self, number, title, detail, active):
@@ -428,8 +448,8 @@ class ZentryxWindow(QMainWindow):
             details = self._read_manifest_errors()
             self.status_detail.setText(details[0][:180] if details else "Szczegóły błędu powinny być widoczne w konsoli.")
             if details:
-                self._append("\\nSZCZEGÓŁY Z MANIFESTU:\\n" + "\\n".join(f"• {item}" for item in details) + "\\n")
-            self._append(f"\\nPipeline zakończony kodem {code}.\\n")
+                self._append("\nSZCZEGÓŁY Z MANIFESTU:\n" + "\n".join(f"• {item}" for item in details) + "\n")
+            self._append(f"\nPipeline zakończony kodem {code}.\n")
         self._was_stopped = False
 
     def _read_manifest_errors(self):
@@ -463,6 +483,11 @@ class ZentryxWindow(QMainWindow):
         self.status_pill.style().unpolish(self.status_pill)
         self.status_pill.style().polish(self.status_pill)
         self.progress.setVisible(running)
+        if running:
+            self.status_pulse.start()
+        else:
+            self.status_pulse.stop()
+            self.status_opacity.setOpacity(1.0)
 
     def _stop(self):
         if self.process.state() != QProcess.NotRunning:
@@ -506,13 +531,13 @@ def apply_theme(app):
     app.setStyleSheet("""
         QWidget#appRoot, QWidget#content { background: #0B1020; color: #F2F6FF; }
         QFrame#sidebar { background: #0E1629; border: none; }
-        QFrame#card { background: #141F35; border: 1px solid #293956; border-radius: 17px; }
+        QFrame#card { background: #151F34; border: 1px solid #263653; border-radius: 22px; }
         QLabel { color: #F2F6FF; background: transparent; }
         QLabel#brand { font-size: 15px; font-weight: 700; letter-spacing: 1px; }
         QLabel#logo { background: #8B7CFF; color: white; border-radius: 13px; font-size: 20px; font-weight: 800; }
         QLabel#microLabel, QLabel#fieldLabel { color: #8293B2; font-size: 9px; font-weight: 700; letter-spacing: 1px; }
         QLabel#eyebrow { color: #48D8D0; font-size: 9px; font-weight: 700; letter-spacing: 1px; }
-        QLabel#pageTitle { font-size: 25px; font-weight: 700; }
+        QLabel#pageTitle { font-size: 27px; font-weight: 700; letter-spacing: -0.4px; }
         QLabel#muted, QLabel#navDetail { color: #9AAAC4; font-size: 10px; }
         QLabel#navTitle { color: #DCE5F7; font-size: 11px; font-weight: 600; }
         QLabel#navActive { color: #FFFFFF; }
@@ -523,16 +548,16 @@ def apply_theme(app):
         QLabel#navChipActive { background: #342F61; color: #B7AEFF; }
         QLabel#localStatus { color: #55D6A3; font-size: 9px; font-weight: 700; }
         QFrame#separator { background: #293956; border: none; }
-        QLineEdit, QComboBox { background: #1B2943; color: #F2F6FF; border: 1px solid #293956; border-radius: 9px; padding: 10px 11px; selection-background-color: #5146A2; }
+        QLineEdit, QComboBox { background: #192740; color: #F2F6FF; border: 1px solid #2B3B59; border-radius: 12px; padding: 11px 13px; selection-background-color: #5146A2; }
         QLineEdit:focus, QComboBox:focus { border: 1px solid #8B7CFF; }
         QComboBox::drop-down { border: none; width: 25px; }
         QComboBox QAbstractItemView { background: #1B2943; color: #F2F6FF; selection-background-color: #5146A2; border: 1px solid #293956; }
         QCheckBox { color: #B5C2D9; spacing: 9px; }
-        QCheckBox::indicator { width: 16px; height: 16px; border-radius: 5px; border: 1px solid #52617D; background: #1B2943; }
+        QCheckBox::indicator { width: 17px; height: 17px; border-radius: 6px; border: 1px solid #52617D; background: #1B2943; }
         QCheckBox::indicator:checked { background: #8B7CFF; border-color: #8B7CFF; }
-        QPushButton { border-radius: 10px; padding: 10px 15px; font-weight: 700; font-size: 9px; }
-        QPushButton#primaryButton { background: #8B7CFF; color: white; border: none; padding: 13px 20px; }
-        QPushButton#primaryButton:hover { background: #A397FF; }
+        QPushButton { border-radius: 13px; padding: 11px 17px; font-weight: 700; font-size: 9px; }
+        QPushButton#primaryButton { background: #7868F5; color: white; border: none; padding: 14px 22px; }
+        QPushButton#primaryButton:hover { background: #9588FF; }
         QPushButton#primaryButton:pressed { background: #6658D8; padding-top: 14px; }
         QPushButton#secondaryButton { background: #1B2943; color: #DCE5F7; border: 1px solid #344766; }
         QPushButton#secondaryButton:hover { background: #263858; border-color: #596B91; }
@@ -543,9 +568,14 @@ def apply_theme(app):
         QLabel#statusReady { background: #173B37; color: #55D6A3; border-radius: 11px; padding: 0 12px; font-size: 9px; font-weight: 700; }
         QLabel#statusWorking { background: #3B3020; color: #FFD18A; border-radius: 11px; padding: 0 12px; font-size: 9px; font-weight: 700; }
         QLabel#statusText { font-size: 11px; font-weight: 700; }
-        QProgressBar { background: #1B2943; border: none; border-radius: 3px; }
-        QProgressBar::chunk { background: #48D8D0; border-radius: 3px; }
-        QTextEdit#console { background: #0A1222; color: #B9C9E3; border: none; border-radius: 10px; padding: 10px; font-family: Consolas, monospace; font-size: 9px; }
+        QProgressBar { background: #1B2943; border: none; border-radius: 5px; }
+        QProgressBar::chunk { background: #48D8D0; border-radius: 5px; }
+        QScrollArea#contentScroll { background: transparent; border: none; }
+        QScrollBar:vertical { background: transparent; width: 9px; margin: 4px 2px; }
+        QScrollBar::handle:vertical { background: #344563; border-radius: 4px; min-height: 34px; }
+        QScrollBar::handle:vertical:hover { background: #53658A; }
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+        QTextEdit#console { background: #0A1222; color: #B9C9E3; border: 1px solid #1D2B43; border-radius: 13px; padding: 10px; font-family: Consolas, monospace; font-size: 9px; }
     """)
 
 
