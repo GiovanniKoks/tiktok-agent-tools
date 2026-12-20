@@ -1,10 +1,8 @@
-# Etap 0: minimalne zależności (darmowe, CPU/Windows)
-# Kolejne etapy mogą dopinać konkretne wersje po testach.
-#
-# Uwaga: ffmpeg-python to wrapper Pythona do FFmpeg.
-# NIE instaluje binarki FFmpeg — FFmpeg trzeba zainstalować osobno i dodać do PATH.
-
+# Core pipeline dependencies (free, local CPU/Windows)
+# Keep PyAV below 19 while the published faster-whisper 1.2.1 still
+# passes metadata_errors to av.open(); PyAV 19 removed that argument.
 PyYAML>=6.0.1
 faster-whisper>=1.0.0
+av>=11,<19
 yt-dlp>=2024.8.6
-ffmpeg-python>=0.2.0  # wrapper Python; wymaga osobno zainstalowanego FFmpeg w PATH
+ffmpeg-python>=0.2.0  # Python wrapper only; FFmpeg binary must be installed separately and on PATH
