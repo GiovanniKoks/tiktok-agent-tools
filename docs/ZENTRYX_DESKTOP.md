@@ -2,9 +2,9 @@
 
 ## Interfejs
 
-Aplikacja desktopowa korzysta z PySide6 (Qt Widgets) i ma nowoczesny, ciemny układ typu studio: boczny pasek etapów, zaokrąglone karty, czytelne ustawienia, animowane stany przycisków, status pracy i konsolę na żywo. Interfejs używa lokalnego Qt; nie wymaga usług chmurowych.
+Aplikacja desktopowa korzysta z PySide6 (Qt Widgets) i ma nowoczesny, ciemny układ typu studio: boczny pasek etapów, miękkie karty z delikatnymi cieniami, zaokrąglone pola, przewijany obszar roboczy, animowane reakcje przycisków i pulsujący status podczas pracy. Interfejs używa lokalnego Qt; nie wymaga usług chmurowych.
 
-Warstwa GUI uruchamia istniejący pipeline jako osobny proces. Nie zmienia logiki analizy, argumentów pipeline'u ani formatu plików wynikowych. Logi procesu są przekazywane do konsoli w oknie, a użytkownik może zatrzymać analizę lub otworzyć folder wynikowy.
+Warstwa GUI uruchamia istniejący pipeline jako osobny proces. Nie zmienia logiki analizy, argumentów pipeline'u ani formatu plików wynikowych. Logi procesu są przekazywane do konsoli w oknie, błędy z manifestu są pokazywane w statusie, a użytkownik może zatrzymać analizę lub otworzyć folder wynikowy. Główny obszar można przewijać, więc przycisk uruchamiania i panel logów pozostają dostępne również przy mniejszej wysokości okna.
 
 ## Uruchomienie
 
