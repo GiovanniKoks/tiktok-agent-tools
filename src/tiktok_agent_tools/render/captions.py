@@ -20,6 +20,31 @@ def _ass_text(value: str) -> str:
     return value.replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}").replace("\r", " ").replace("\n", " ")
 
 
+def _split_caption_words(
+    parsed: list[tuple[float, float, str]],
+    *,
+    max_words: int,
+    max_duration: float,
+    max_pause: float,
+) -> list[list[tuple[float, float, str]]]:
+    """Make short readable karaoke events while retaining original word timing."""
+    groups: list[list[tuple[float, float, str]]] = []
+    current: list[tuple[float, float, str]] = []
+    for item in parsed:
+        if current:
+            elapsed = item[1] - current[0][0]
+            pause = item[0] - current[-1][1]
+            previous_text = current[-1][2]
+            sentence_end = previous_text.endswith((".", "!", "?", "…"))
+            if len(current) >= max_words or elapsed > max_duration or pause > max_pause or sentence_end:
+                groups.append(current)
+                current = []
+        current.append(item)
+    if current:
+        groups.append(current)
+    return groups
+
+
 def word_segments_to_ass(
     segments: Iterable[Mapping[str, Any]],
     *,
@@ -29,8 +54,15 @@ def word_segments_to_ass(
     height: int = 1920,
     font_name: str = "Arial",
     font_size: int = 72,
+    max_words_per_line: int = 5,
+    max_line_seconds: float = 2.6,
+    max_pause_seconds: float = 0.65,
 ) -> str:
-    """Create ASS karaoke captions from absolute per-word source timestamps."""
+    """Create readable, word-synchronized ASS karaoke captions.
+
+    Long transcript segments are split into short caption beats. Pauses and
+    punctuation create natural boundaries; word timestamps remain source-accurate.
+    """
     try:
         start_limit = float(clip_start)
         end_limit = float(clip_end) if clip_end is not None else math.inf
@@ -38,8 +70,10 @@ def word_segments_to_ass(
         raise ValueError("Clip bounds must be numeric.") from exc
     if not math.isfinite(start_limit) or start_limit < 0 or (clip_end is not None and not math.isfinite(end_limit)) or end_limit <= start_limit:
         raise ValueError("Clip bounds must satisfy 0 <= clip_start < clip_end.")
-    if any(isinstance(v, bool) or not isinstance(v, int) or v <= 0 for v in (width, height, font_size)):
-        raise ValueError("ASS dimensions and font size must be positive integers.")
+    if any(isinstance(v, bool) or not isinstance(v, int) or v <= 0 for v in (width, height, font_size, max_words_per_line)):
+        raise ValueError("ASS dimensions, font size and max_words_per_line must be positive integers.")
+    if not math.isfinite(max_line_seconds) or max_line_seconds <= 0 or not math.isfinite(max_pause_seconds) or max_pause_seconds < 0:
+        raise ValueError("Caption timing limits must be finite and non-negative.")
     if not isinstance(font_name, str) or not font_name.strip() or any(ch in font_name for ch in (",", "\r", "\n")):
         raise ValueError("Font name must be non-empty and cannot contain commas or newlines.")
 
@@ -79,18 +113,24 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         if not parsed:
             continue
         parsed.sort(key=lambda item: (item[0], item[1]))
-        event_start = parsed[0][0] - start_limit
-        event_end = parsed[-1][1] - start_limit
-        karaoke: list[str] = []
         previous_end = -math.inf
-        for left, right, word_text in parsed:
+        for left, right, _ in parsed:
             if left < previous_end:
                 raise ValueError("Word timestamps must not overlap within a subtitle event.")
-            word_offset_cs = max(0, int(round((left - parsed[0][0]) * 100)))
-            duration_cs = max(1, int(round((right - left) * 100)))
-            karaoke.append(f"{{\\kt{word_offset_cs}}}{{\\k{duration_cs}}}{_ass_text(word_text)}")
             previous_end = right
-        events.append(f"Dialogue: 0,{_ass_time(event_start)},{_ass_time(event_end)},Default,,0,0,0,,{' '.join(karaoke)}")
+
+        for group in _split_caption_words(
+            parsed, max_words=max_words_per_line,
+            max_duration=max_line_seconds, max_pause=max_pause_seconds,
+        ):
+            event_start = group[0][0] - start_limit
+            event_end = group[-1][1] - start_limit
+            karaoke: list[str] = []
+            for left, right, word_text in group:
+                word_offset_cs = max(0, int(round((left - group[0][0]) * 100)))
+                duration_cs = max(1, int(round((right - left) * 100)))
+                karaoke.append(f"{{\\kt{word_offset_cs}}}{{\\k{duration_cs}}}{_ass_text(word_text)}")
+            events.append(f"Dialogue: 0,{_ass_time(event_start)},{_ass_time(event_end)},Default,,0,0,0,,{' '.join(karaoke)}")
     return header + "\n".join(events) + ("\n" if events else "")
 
 
