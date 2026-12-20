@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -424,9 +425,30 @@ class ZentryxWindow(QMainWindow):
             self._append("\nProces zatrzymany.\n")
         else:
             self.status_text.setText(f"Pipeline zakończył się błędem (kod {code}).")
-            self.status_detail.setText("Sprawdź dziennik pracy, aby znaleźć szczegóły.")
-            self._append(f"\nPipeline zakończony kodem {code}.\n")
+            details = self._read_manifest_errors()
+            self.status_detail.setText(details[0][:180] if details else "Szczegóły błędu powinny być widoczne w konsoli.")
+            if details:
+                self._append("\\nSZCZEGÓŁY Z MANIFESTU:\\n" + "\\n".join(f"• {item}" for item in details) + "\\n")
+            self._append(f"\\nPipeline zakończony kodem {code}.\\n")
         self._was_stopped = False
+
+    def _read_manifest_errors(self):
+        output = Path(self.output_input.text().strip() or ROOT / "output").expanduser()
+        manifest_path = output / "zentryx_manifest.json"
+        if not manifest_path.is_file():
+            return []
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            return [f"Nie można odczytać manifestu: {exc}"]
+        messages = []
+        for item in manifest.get("errors", [])[:3]:
+            source = item.get("source", "materiał")
+            error = item.get("error", "nieznany błąd")
+            messages.append(f"{Path(source).name}: {error}")
+        for item in manifest.get("qa_failures", [])[:2]:
+            messages.append(f"Kontrola jakości nie powiodła się: {item.get('video', 'klip')}")
+        return messages
 
     def _process_error(self, _error):
         if self.process.state() == QProcess.NotRunning:
