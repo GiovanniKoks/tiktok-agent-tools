@@ -10,6 +10,7 @@ on:
       - ci/windows-python-tests
       - feat/clip-metadata-part-suggestions
       - feat/zentryx-desktop-ui
+      - feat/zentryx-modern-desktop-ui
   pull_request:
     branches:
       - main
