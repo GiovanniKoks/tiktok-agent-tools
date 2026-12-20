@@ -11,7 +11,7 @@ from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QFileDialog, QFrame, QGraphicsOpacityEffect,
     QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMessageBox, QPushButton,
-    QProgressBar, QSizePolicy, QVBoxLayout, QWidget, QTextEdit, QGridLayout,
+    QProgressBar, QVBoxLayout, QWidget, QTextEdit, QGridLayout, QTextCursor,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -69,6 +69,7 @@ class ZentryxWindow(QMainWindow):
         self.resize(1240, 850)
         self.setMinimumSize(980, 720)
         self.process = QProcess(self)
+        self._was_stopped = False
         self.process.setWorkingDirectory(str(ROOT))
         self.process.readyReadStandardOutput.connect(self._read_output)
         self.process.finished.connect(self._process_finished)
@@ -334,7 +335,7 @@ class ZentryxWindow(QMainWindow):
             self.model_input.setText(path)
 
     def _append(self, text):
-        self.log.moveCursor(self.log.textCursor().End)
+        self.log.moveCursor(QTextCursor.MoveOperation.End)
         self.log.insertPlainText(text)
         self.log.ensureCursorVisible()
 
@@ -355,6 +356,7 @@ class ZentryxWindow(QMainWindow):
             return
         if self.process.state() != QProcess.NotRunning:
             return
+        self._was_stopped = False
         if not CONFIG.exists():
             if not EXAMPLE.exists():
                 QMessageBox.critical(self, "Brak konfiguracji", "Nie znaleziono config.example.yaml.")
@@ -424,7 +426,6 @@ class ZentryxWindow(QMainWindow):
             self._set_running(False)
 
     def _set_running(self, running):
-        self._was_stopped = False if not hasattr(self, "_was_stopped") else self._was_stopped
         self.start_button.setEnabled(not running)
         self.stop_button.setEnabled(running)
         self.status_pill.setText("●  PRACUJE" if running else "●  GOTOWY")
@@ -439,7 +440,6 @@ class ZentryxWindow(QMainWindow):
             self.status_text.setText("Zatrzymywanie…")
             self.status_detail.setText("Kończę proces.")
             self.process.terminate()
-            self.process.killTimer = None if False else getattr(self.process, "killTimer", None)
             from PySide6.QtCore import QTimer
             QTimer.singleShot(4000, self._force_stop)
 
