@@ -8,6 +8,7 @@ from typing import Any
 
 from ..transcribe.whisper import Segment
 from .models import AudioSignals, ClipCandidate, FinderSettings, Silence, VolumePoint
+from .scene_intelligence import SceneEvidence
 
 
 class ClipFinderInputError(ValueError):
@@ -166,3 +167,43 @@ def write_json(path: str | Path, payload: dict[str, Any]) -> Path:
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     return p
+
+
+def load_scene_evidence(path: str | Path | None) -> list[SceneEvidence]:
+    """Load timestamped observations produced by a local vision/audio model.
+
+    Accepted JSON shape: {"evidence": [{"start": 1, "end": 4,
+    "kind": "gift_opening", "confidence": 0.9, "source": "local_vision",
+    "category": "visual", "explanation": "...", "region": [x,y,w,h]}]}.
+    """
+    if not path:
+        return []
+    p = Path(path)
+    if not p.exists():
+        raise ClipFinderInputError(f"Scene evidence file not found: {p}")
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ClipFinderInputError(f"Invalid scene evidence JSON: {p}: {exc}") from exc
+    raw_items = data.get("evidence") if isinstance(data, dict) else data
+    if not isinstance(raw_items, list):
+        raise ClipFinderInputError("Scene evidence JSON must be a list or an object with an 'evidence' list.")
+    parsed: list[SceneEvidence] = []
+    for index, raw in enumerate(raw_items):
+        if not isinstance(raw, dict):
+            raise ClipFinderInputError(f"Scene evidence item {index} must be an object.")
+        try:
+            region = raw.get("region")
+            parsed.append(SceneEvidence(
+                start=_number(raw.get("start"), f"scene evidence {index} start"),
+                end=_number(raw.get("end"), f"scene evidence {index} end"),
+                kind=str(raw.get("kind") or ""),
+                confidence=_number(raw.get("confidence"), f"scene evidence {index} confidence"),
+                source=str(raw.get("source") or ""),
+                explanation=str(raw.get("explanation") or ""),
+                category=str(raw.get("category") or "visual"),
+                region=tuple(_number(v, f"scene evidence {index} region") for v in region) if region is not None else None,
+            ))
+        except (TypeError, ValueError) as exc:
+            raise ClipFinderInputError(f"Invalid scene evidence item {index}: {exc}") from exc
+    return parsed
