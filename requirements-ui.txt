@@ -1,0 +1,3 @@
+# Desktop interface (PySide6 / Qt Widgets)
+# Kept separate from core pipeline dependencies.
+PySide6>=6.7,<7
