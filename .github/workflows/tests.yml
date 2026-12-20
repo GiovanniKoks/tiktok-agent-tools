@@ -13,6 +13,7 @@ on:
   pull_request:
     branches:
       - main
+      - feat/zentryx-desktop-ui
 
 jobs:
   tests:
