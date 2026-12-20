@@ -10,9 +10,11 @@ on:
       - ci/windows-python-tests
       - feat/clip-metadata-part-suggestions
       - feat/zentryx-desktop-ui
+      - feat/zentryx-scene-intelligence
   pull_request:
     branches:
       - main
+      - feat/zentryx-desktop-ui
 
 jobs:
   tests:
