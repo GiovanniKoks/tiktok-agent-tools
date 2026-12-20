@@ -11,7 +11,10 @@ from tiktok_agent_tools.render import RenderError, build_video_filter, render_cl
 class RenderTests(unittest.TestCase):
     def test_vertical_filter_scales_then_center_crops(self):
         value = build_video_filter()
-        self.assertIn("scale=1080:1920:force_original_aspect_ratio=increase", value)
+        self.assertIn("scale=1080:1920:", value)
+        self.assertIn("force_original_aspect_ratio=increase", value)
+        self.assertIn("flags=lanczos", value)
+        self.assertIn("setsar=1", value)
         self.assertIn("crop=1080:1920", value)
 
     def test_dimensions_must_be_positive_even_numbers(self):
@@ -73,6 +76,39 @@ class RenderTests(unittest.TestCase):
             source.write_bytes(b"source")
             with self.assertRaises(ValueError):
                 render_clip(source, Path(td) / "clip.mp4", 5, 5)
+
+
+    def test_default_export_uses_cpu_h264_and_compatible_mp4_settings(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            source = root / "source.mp4"
+            output = root / "clip.mp4"
+            source.write_bytes(b"source")
+
+            def fake_run(command, **kwargs):
+                Path(command[-1]).write_bytes(b"rendered")
+
+            with (
+                patch("tiktok_agent_tools.render.ffmpeg.shutil.which", return_value="ffmpeg"),
+                patch("tiktok_agent_tools.render.ffmpeg.subprocess.run", side_effect=fake_run) as run,
+            ):
+                render_clip(source, output, 0, 5)
+
+            command = run.call_args.args[0]
+            pairs = {command[index]: command[index + 1]
+                     for index in range(len(command) - 1)
+                     if command[index].startswith("-")}
+            self.assertEqual(pairs["-c:v"], "libx264")
+            self.assertEqual(pairs["-preset"], "medium")
+            self.assertEqual(pairs["-crf"], "18")
+            self.assertEqual(pairs["-pix_fmt"], "yuv420p")
+            self.assertEqual(pairs["-c:a"], "aac")
+            self.assertEqual(pairs["-b:a"], "160k")
+            self.assertEqual(pairs["-movflags"], "+faststart")
+            self.assertIn("0:a?", command)
+            self.assertNotIn("h264_nvenc", command)
+            self.assertNotIn("hevc_nvenc", command)
+
 
 
 if __name__ == "__main__":

@@ -49,6 +49,9 @@ EXPECTED_FIELDS = {
     "score_breakdown",
     "audio_signals_used",
     "timestamps_approximate",
+    "title",
+    "summary",
+    "metadata_confidence",
 }
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 

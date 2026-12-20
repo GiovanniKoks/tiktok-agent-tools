@@ -3,6 +3,7 @@ from __future__ import annotations
 from ..transcribe.whisper import Segment
 from .models import AudioSignals, ClipCandidate, FinderSettings
 from .scoring import ClipScorer, HeuristicScorer, build_utterances, build_windows, text_similarity
+from .metadata import build_clip_metadata
 
 
 def _overlaps(a: ClipCandidate, b: ClipCandidate, ratio: float) -> bool:
@@ -36,6 +37,7 @@ class ClipFinder:
         scored: list[ClipCandidate] = []
         for window in build_windows(utterances, self.settings):
             result = self.scorer.score(window, lang, audio, self.settings)
+            title, summary, metadata_confidence = build_clip_metadata(window.text, lang)
             scored.append(
                 ClipCandidate(
                     start=window.start,
@@ -51,6 +53,9 @@ class ClipFinder:
                     score_breakdown=result.breakdown(),
                     audio_signals_used=audio.available,
                     timestamps_approximate=any(u.timestamps_approximate for u in window.utterances),
+                    title=title,
+                    summary=summary,
+                    metadata_confidence=metadata_confidence,
                 )
             )
 

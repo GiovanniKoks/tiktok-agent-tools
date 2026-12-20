@@ -20,7 +20,7 @@ def _filter_path(path: Path) -> str:
 def build_video_filter(width: int = 1080, height: int = 1920, subtitles: Path | None = None) -> str:
     if width <= 0 or height <= 0 or width % 2 or height % 2:
         raise ValueError("Output dimensions must be positive even numbers.")
-    filters = [f"scale={width}:{height}:force_original_aspect_ratio=increase", f"crop={width}:{height}"]
+    filters = [f"scale={width}:{height}:flags=lanczos:force_original_aspect_ratio=increase", f"crop={width}:{height}", "setsar=1"]
     if subtitles is not None:
         if not subtitles.is_file():
             raise FileNotFoundError(f"Subtitle file not found: {subtitles}")
@@ -38,8 +38,8 @@ def render_clip(
     subtitles: str | Path | None = None,
     width: int = 1080,
     height: int = 1920,
-    preset: str = "veryfast",
-    crf: int = 23,
+    preset: str = "medium",
+    crf: int = 18,
     overwrite: bool = False,
     ffmpeg: str = "ffmpeg",
 ) -> Path:

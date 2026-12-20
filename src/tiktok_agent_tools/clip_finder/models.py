@@ -94,6 +94,9 @@ class ClipCandidate:
     score_breakdown: dict[str, float] = field(default_factory=dict)
     audio_signals_used: bool = False
     timestamps_approximate: bool = False
+    title: str = "Clip highlight"
+    summary: str = ""
+    metadata_confidence: str = "low"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -110,6 +113,9 @@ class ClipCandidate:
             "score_breakdown": dict(self.score_breakdown),
             "audio_signals_used": bool(self.audio_signals_used),
             "timestamps_approximate": bool(self.timestamps_approximate),
+            "title": self.title,
+            "summary": self.summary,
+            "metadata_confidence": self.metadata_confidence,
         }
 
 

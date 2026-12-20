@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import json
 import math
 from collections.abc import Iterable, Mapping
+from pathlib import Path
 from typing import Any
 
 
@@ -77,15 +79,37 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         if not parsed:
             continue
         parsed.sort(key=lambda item: (item[0], item[1]))
+        event_start = parsed[0][0] - start_limit
+        event_end = parsed[-1][1] - start_limit
         karaoke: list[str] = []
         previous_end = -math.inf
         for left, right, word_text in parsed:
             if left < previous_end:
                 raise ValueError("Word timestamps must not overlap within a subtitle event.")
+            word_offset_cs = max(0, int(round((left - parsed[0][0]) * 100)))
             duration_cs = max(1, int(round((right - left) * 100)))
-            karaoke.append(f"{{\\k{duration_cs}}}{_ass_text(word_text)}")
+            karaoke.append(f"{{\\kt{word_offset_cs}}}{{\\k{duration_cs}}}{_ass_text(word_text)}")
             previous_end = right
-        event_start = parsed[0][0] - start_limit
-        event_end = parsed[-1][1] - start_limit
         events.append(f"Dialogue: 0,{_ass_time(event_start)},{_ass_time(event_end)},Default,,0,0,0,,{' '.join(karaoke)}")
     return header + "\n".join(events) + ("\n" if events else "")
+
+
+def transcription_json_to_ass(
+    json_path: str | Path,
+    *,
+    clip_start: float,
+    clip_end: float,
+    width: int = 1080,
+    height: int = 1920,
+) -> str:
+    """Load Etap 1 transcription JSON and create clip-relative word karaoke ASS."""
+    try:
+        data = json.loads(Path(json_path).read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Could not read transcription JSON: {exc}") from exc
+    if not isinstance(data, dict) or not isinstance(data.get("segments"), list):
+        raise ValueError("Transcription JSON must contain a 'segments' list.")
+    return word_segments_to_ass(
+        data["segments"], clip_start=clip_start, clip_end=clip_end,
+        width=width, height=height,
+    )

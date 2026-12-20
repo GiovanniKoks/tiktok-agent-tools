@@ -50,6 +50,8 @@ render:
   format: "mp4"
   video_codec: "libx264"
   audio_codec: "aac"
+  preset: "medium"
+  crf: 18
   audio_loudness_lufs: -16
   background: "blur"        # blur | black
   add_subtitles: true

@@ -1,13 +1,40 @@
-# tiktok-agent-tools
+# ZENTRYX AI — tiktok-agent-tools
 
-Zestaw darmowych narzędzi (Windows, CPU) do przygotowywania krótkich filmów TikTok 9:16 bez watermarków.
+**ZENTRYX AI** to rozwijany, lokalny asystent do przerabiania długich nagrań na krótkie materiały wideo (TikTok, Reels, Shorts). Ma pomóc przejść od surowego nagrania do wybranych fragmentów, pionowego klipu z napisami i materiałów tekstowych do publikacji — bez obowiązkowego płatnego API, chmury ani GPU.
 
-## Cel
-- Wyszukiwanie/import legalnych materiałów źródłowych.
-- Wybór ciekawych fragmentów (hook w pierwszych 1–3 s).
-- Montaż pionowy 9:16 z napisami.
-- Przygotowanie paczki publikacyjnej (wideo + opis + hashtagi + raport).
-- Obsługa kampanii z różnych platform (np. Whop i inne) — bez ograniczenia do jednego kraju/języka.
+Projekt jest budowany przede wszystkim pod Windows i słabsze komputery z CPU. Nazwa repozytorium pozostała techniczna; docelowym produktem jest ZENTRYX AI.
+
+## Do czego ma służyć ZENTRYX AI
+
+Użytkownik wskazuje własne nagranie lub materiał, do którego ma prawa. ZENTRYX analizuje transkrypcję, proponuje fragmenty, pomaga przygotować pionowy montaż i generuje dane potrzebne do publikacji. Docelowy przepływ wygląda tak:
+
+1. **Import materiału** — przyjęcie lokalnego pliku wideo.
+2. **Transkrypcja** — rozpoznanie mowy, języka i znaczników czasu; eksport tekstu do JSON/SRT.
+3. **AI Clip Finder** — wyszukanie samodzielnych, ciekawych momentów: mocnego początku, pytania z odpowiedzią, puenty, zaskoczenia, konfliktu, humoru lub rozwiązania historii. Wynik zawiera punktację i uzasadnienie, żeby można było ocenić wybór.
+4. **Kadrowanie 9:16** — przygotowanie pionowego obrazu. Docelowo kadr ma podążać za istotną osobą lub elementem zamiast zawsze ucinać środek obrazu.
+5. **Napisy** — dodanie SRT/ASS, w tym napisów karaoke podświetlających aktualnie wypowiadane słowo, jeśli transkrypcja ma timestampy słów.
+6. **Render** — wycięcie wskazanego fragmentu i eksport MP4 w formacie pionowym.
+7. **Metadane** — przygotowanie tytułu, podsumowania, hooka i propozycji tekstu/hashtagów na podstawie treści klipu.
+8. **Kontrola jakości** — sprawdzenie parametrów pliku i przygotowanie materiału do ręcznej weryfikacji przed publikacją.
+
+To jest docelowy kierunek produktu, a nie deklaracja, że wszystkie kroki są już w pełni zautomatyzowane. Aktualny stan i ograniczenia poszczególnych modułów opisano niżej.
+
+## Smart Zoom i inteligentne kadrowanie
+
+Smart Zoom ma rozwiązać problem poziomych nagrań przerabianych na pionowe 9:16. Zamiast trzymać kadr na środku, system ma utrzymywać ważny obiekt w polu widzenia, płynnie przesuwać kadr i przybliżać obraz, kiedy ma to sens.
+
+W repozytorium istnieje już **planner Smart Zoom**: przyjmuje punkty zainteresowania z pozycją, czasem, pewnością detekcji i ważnością, a następnie wylicza stabilne okna kadru z limitem zoomu i wygładzaniem ruchu. Jest też opcjonalny moduł wykrywania twarzy YuNet/OpenCV, który potrafi wskazać twarz na pojedynczej klatce i zaplanować statyczny pionowy crop.
+
+**Ważne: Smart Zoom nie jest jeszcze kompletnym, automatycznym śledzeniem ani częścią końcowego renderowania FFmpeg.** Sam planner nie wykrywa obiektów. Nie rozpoznaje jeszcze samodzielnie celownika, przeciwników, minimapy ani ważnych zdarzeń w gameplayu. Do tego potrzebny jest detektor/tracker, a następnie integracja animowanego kadru z rendererem. Szczegóły: [docs/SMART_ZOOM.md](docs/SMART_ZOOM.md) i [docs/ETAP4_FACE_FRAMING.md](docs/ETAP4_FACE_FRAMING.md).
+
+## Czym ZENTRYX nie jest (jeszcze)
+
+- Nie jest obecnie bezobsługowym botem, który sam pobiera dowolne filmy z internetu i publikuje je na TikToku.
+- Nie publikuje automatycznie na kontach społecznościowych ani nie przechowuje haseł/sesji.
+- Clip Finder używa obecnie heurystyk tekstowych, a nie pełnego modelu rozumiejącego obraz, głos i kontekst.
+- Nie ma jeszcze kompletnego śledzenia aktywnego mówcy ani obiektów w czasie.
+- Propozycje metadanych wymagają sprawdzenia; nie są gwarancją viralowego wyniku.
+
 
 ## Priorytety projektu
 - **Windows + CPU** (bez wymagania GPU).
@@ -30,12 +57,12 @@ Szczegóły i przykłady: [`docs/ETAP2_WINDOWS.md`](docs/ETAP2_WINDOWS.md).
 Decyzja i plan integracji Open Clipper, PySceneDetect oraz ocena Cutroom/ClippyMe: [docs/OPEN_SOURCE_INTEGRATION.md](docs/OPEN_SOURCE_INTEGRATION.md). Integracje pozostają opcjonalne; obecny pipeline działa niezależnie.
 
 ## Etap 3
-Renderer FFmpeg generuje klipy 9:16, obsługuje trim i opcjonalne napisy SRT/ASS. Dostępne jest też opcjonalne wykrywanie granic scen. Szczegóły: [docs/ETAP3_RENDER_WINDOWS.md](docs/ETAP3_RENDER_WINDOWS.md).
+Renderer FFmpeg generuje klipy 9:16, obsługuje trim i opcjonalne napisy SRT/ASS. Dostępne jest też opcjonalne wykrywanie granic scen. Szczegóły: [docs/ETAP3_RENDER_WINDOWS.md](docs/ETAP3_RENDER_WINDOWS.md). Zintegrowane uruchomienie renderera po transkrypcji i Clip Finder opisano w [docs/ZENTRYX_PIPELINE_WINDOWS.md](docs/ZENTRYX_PIPELINE_WINDOWS.md).
 
 ## Etap 4
 Dodano opcjonalne wykrywanie twarzy YuNet/OpenCV i planowanie kadru 9:16 wokół twarzy. Nie jest to jeszcze śledzenie aktywnego mówcy ani płynny crop w całym filmie. Szczegóły: [docs/ETAP4_FACE_FRAMING.md](docs/ETAP4_FACE_FRAMING.md).
 
-## Smart Zoom (w budowie)
+## Smart Zoom (planowanie kadru)
 Moduł `render.zoom` planuje stabilne okna kadru 9:16 na podstawie punktów zainteresowania ze znacznikami czasu, z kontrolowanym przybliżeniem i wygładzaniem ruchu. To warstwa planowania — nie wykrywa jeszcze samodzielnie obiektów w gameplayu i nie jest jeszcze podłączona do renderera FFmpeg. Szczegóły: [docs/SMART_ZOOM.md](docs/SMART_ZOOM.md).
 
 ## Struktura (plan)
@@ -59,11 +86,10 @@ Moduł `render.zoom` planuje stabilne okna kadru 9:16 na podstawie punktów zain
 │     ├─ ingest/         # import lokalnych materiałów
 │     ├─ transcribe/     # transkrypcja i napisy (SRT/JSON)
 │     ├─ highlights/     # wybór fragmentów (Etap 1: propozycje)
-│     ├─ clip_finder/    # AI Clip Finder (Etap 2: heurystyka + seam pod model)
+│     ├─ clip_finder/    # AI Clip Finder i metadata.py dla tytułów/podsumowań
 │     ├─ render/         # render 9:16 + napisy (Etap 3)
-│     ├─ metadata/       # opis, hashtagi, hook (Etap 4)
-│     └─ qa/              # kontrola jakości (Etap 5)
-├─ tests/                # testy Etapu 1 i Etapu 2 + fixtures JSON
+│     └─ qa/             # kontrola jakości (Etap 5)
+├─ tests/                # testy jednostkowe etapów i fixtures JSON
 ├─ templates/            # szablony opisów/hashtagów
 └─ work/                 # pliki robocze (ignorowane)
 ```
@@ -112,14 +138,14 @@ Moduł `render.zoom` planuje stabilne okna kadru 9:16 na podstawie punktów zain
    ```powershell
    Copy-Item config.example.yaml config.yaml
    ```
-6. Uruchom pipeline:
+6. Uruchom pełny pipeline (transkrypcja → Clip Finder → render 9:16 → QA):
    ```powershell
    .\scripts\run_pipeline.ps1 -Input "C:\Videos\prezentacja.mp4"
    ```
-7. Znajdź najlepsze fragmenty z wygenerowanej transkrypcji JSON:
-   ```powershell
-   .\scripts\run_clip_finder.ps1 -Transcript ".\work\output\transkrypcja.json" -TopK 3
-   ```
+   Wyniki znajdziesz w `output/<nazwa_wideo>/clips/`, a raport zbiorczy w `output/zentryx_manifest.json`. Dokumentacja: [`docs/ZENTRYX_PIPELINE_WINDOWS.md`](docs/ZENTRYX_PIPELINE_WINDOWS.md).
+
+   Jeśli chcesz tylko wygenerować transkrypcję i propozycje bez renderowania, dodaj `-SkipRender`.
+   `-Overwrite` pozwala zastąpić istniejące pliki wynikowe.
 
 ## Język (auto-detect + ręczne ustawienie)
 - **Jedyne źródło ustawień języka:** sekcja `language` w `config.yaml`.
@@ -128,12 +154,13 @@ Moduł `render.zoom` planuje stabilne okna kadru 9:16 na podstawie punktów zain
 - **Zakres (`language.apply_to`):** transkrypcja, napisy, opisy/metadane i teksty w filmie.
 - System obsługuje kampanie z różnych platform (np. Whop i inne) i nie jest ograniczony do jednego języka ani kraju.
 
-## Plan pipeline (kolejne etapy)
-1. **[x] Ingest + Transcribe** – import `.mp4/.mov/.mkv`, transkrypcja CPU do SRT/JSON, propozycje fragmentów.
-2. **[x] AI Clip Finder** – wybór fragmentów z transkrypcji ze znacznikami czasu, deduplikacja, uzasadnienia, język z pliku.
-3. [ ] **Render** – eksport pionowy 1080x1920, napisy, normalizacja audio.
-4. [ ] **Metadata** – opis, hashtagi, hook, raport paczki.
-5. [ ] **QA** – kontrola techniczna i checklista przed publikacją.
+## Plan pipeline i rzeczywisty zakres
+1. **[x] Import i transkrypcja** – lokalne pliki, transkrypcja CPU oraz eksport SRT/JSON; dostępne są także znaczniki czasu słów, jeśli model je zwróci.
+2. **[x] AI Clip Finder (heurystyczny)** – propozycje fragmentów na podstawie transkrypcji i opcjonalnych sygnałów audio, deduplikacja oraz uzasadnienia. To nie jest jeszcze model generatywny analizujący obraz ani pełne rozumienie kontekstu.
+3. **[x] Renderer bazowy** – FFmpeg, eksport 9:16, przycinanie oraz opcjonalne napisy SRT/ASS. Renderer CLI obsługuje `--word-captions-json`: generuje plik ASS karaoke bezpośrednio z timestampów słów w JSON transkrypcji Etapu 1, przycina je do zakresu klipu i wypala napisy w MP4. Plik `.ass` jest zapisywany obok wyniku MP4; końcową synchronizację i wygląd trzeba zweryfikować na wyrenderowanym materiale.
+4. **[~] Metadane klipu** – w PR #13 rozwijane są tytuł, podsumowanie i poziom pewności oparte na transkrypcji. Obecna metoda jest ekstrakcyjna i zachowawcza, nie jest pełnym generowaniem marketingowego copy ani automatycznym tłumaczeniem.
+5. **[x] Podstawowe QA techniczne** – kontrola parametrów pliku przez FFprobe. Nie zastępuje oceny treści, praw, czytelności napisów ani jakości montażu.
+6. **[ ] Automatyczne dzielenie historii** – nie jest jeszcze zaimplementowane. Pojedynczy klip ma być domyślny; podział na Part 1/Part 2 tylko dla dłuższej, spójnej historii, gdy oba fragmenty mają sensowną wartość samodzielną.
 
 ## Zasady legalności i jakości (obowiązkowe)
 - Używaj wyłącznie materiałów: własnych, na licencji pozwalającej na reuse, lub z pisemną/wyraźną zgodą.
@@ -142,13 +169,17 @@ Moduł `render.zoom` planuje stabilne okna kadru 9:16 na podstawie punktów zain
 - Przed publikacją sprawdź: prawa, jakość audio/wideo, czytelność napisów, brak wrażliwych treści.
 - Publikuj tylko, gdy masz wymagane uprawnienia do konta/kampanii.
 
-## Status
-- [x] Etap 0: struktura + pliki bazowe
-- [x] Etap 1: import + transkrypcja + propozycje fragmentów
-- [x] Etap 2: AI Clip Finder (heurystyka tekstowa/audio, deduplikacja, interfejs pod model lokalny)
-- [x] Etap 3: render 9:16
-- [ ] Etap 4: metadane
-- [x] Etap 5: podstawowe QA techniczne (ffprobe)
+## Status projektu
+- [x] Fundament projektu i konfiguracja
+- [x] Import oraz transkrypcja lokalna
+- [x] Heurystyczny Clip Finder
+- [x] Podstawowy renderer 9:16 i obsługa napisów
+- [x] Podstawowe QA techniczne FFprobe
+- [~] Metadane klipów — rozwój w PR #13; funkcjonalność pozostaje ekstrakcyjna i wymaga dalszej walidacji
+- [ ] Konserwatywne wykrywanie historii nadających się do podziału na części
+
+Status oznacza dostępność bazowego modułu, a nie gotowość kompletnego, bezobsługowego pipeline'u publikacyjnego. Integracje między etapami i wynik końcowy nadal wymagają testów.
+
 
 
 ## Etap 5 — techniczne QA klipu

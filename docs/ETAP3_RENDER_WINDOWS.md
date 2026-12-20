@@ -6,11 +6,11 @@ Etap 3 dodaje lokalny renderer oparty o binarkę FFmpeg. Nie wymaga GPU, Dockera
 
 - wycina zakres `start..end` wskazany przez Clip Finder,
 - skaluje obraz tak, aby wypełnił pionowe płótno 9:16, a następnie centruje kadr,
-- opcjonalnie wypala napisy z pliku SRT,
-- koduje MP4 przez `libx264` (`veryfast`, CRF 23 domyślnie) i AAC,
+- opcjonalnie wypala napisy z pliku SRT/ASS lub generuje słowo-po-słowie ASS bezpośrednio z JSON transkrypcji Etapu 1,
+- skaluje obraz filtrem Lanczos, wymusza kwadratowe piksele i koduje MP4 przez `libx264` (`medium`, CRF 18 domyślnie) oraz AAC,
 - nie nadpisuje istniejącego pliku bez jawnego `--overwrite`.
 
-To jest bazowy renderer. Automatyczne śledzenie twarzy, inteligentne kadrowanie mówcy, animowane napisy słowo po słowie, zoomy i automatyczne usuwanie ciszy nie są jeszcze zaimplementowane.
+To jest bazowy renderer. Automatyczne śledzenie twarzy, inteligentne kadrowanie mówcy, zoomy i automatyczne usuwanie ciszy nie są jeszcze zaimplementowane. Napisy karaoke słowo po słowie można już wygenerować z timestampów faster-whisper.
 
 ## Wymagania
 
@@ -37,7 +37,7 @@ python .\scripts\render_clip.py `
   --subtitles ".\output\stream\stream.srt"
 ```
 
-Bez napisów pomiń `--subtitles`. Domyślny format to 1080x1920. Na słabszym CPU można wybrać `--width 720 --height 1280`; można też przyspieszyć kodowanie przez `--preset ultrafast` kosztem większego pliku. Niższy CRF daje lepszą jakość i większy plik.
+Bez napisów pomiń opcje napisów. Zamiast `--subtitles` możesz użyć `--word-captions-json` i wskazać JSON z Etapu 1. Domyślny format to 1080x1920. Na słabszym CPU można wybrać `--width 720 --height 1280`; można też przyspieszyć kodowanie przez `--preset ultrafast` kosztem większego pliku. Domyślnie używa CRF 18 i presetu `medium`, żeby ograniczyć artefakty kompresji. Jeszcze lepszą jakość uzyskasz przez `--crf 16` (większy plik i wolniejszy render); CRF 20–23 oznacza mniejsze pliki kosztem jakości. Lanczos poprawia jakość skalowania, ale nie odzyska szczegółów, których nie ma w źródle — nagranie 480p/720p nadal może wyglądać miękko po powiększeniu do 1080x1920. Unikaj `--preset ultrafast`, jeśli priorytetem jest jakość.
 
 ## Ograniczenia
 
@@ -92,4 +92,4 @@ ass = word_segments_to_ass(
 Path("output/clip.ass").write_text(ass, encoding="utf-8")
 ```
 
-Następnie przekaż plik ASS do renderera przez `--subtitles output/clip.ass`. Zakresy słów są przycinane do klipu i przesuwane na jego lokalną oś czasu. Segmenty bez timestampów słów są pomijane — nie tworzymy pozornie dokładnych timingów. Styl bazowy jest czytelny i można go później rozbudować o różne presety napisów.
+Następnie przekaż plik ASS do renderera przez `--subtitles output/clip.ass`. Zakresy słów są przycinane do klipu i przesuwane na jego lokalną oś czasu. Segmenty bez timestampów słów są pomijane — nie tworzymy pozornie dokładnych timingów. Jeśli w wybranym zakresie nie ma żadnych poprawnych timestampów słów, CLI przerwie pracę z czytelnym błędem zamiast renderować klip bez napisów. Styl bazowy jest czytelny i można go później rozbudować o różne presety napisów.
