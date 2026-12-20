@@ -11,10 +11,12 @@ on:
       - feat/clip-metadata-part-suggestions
       - feat/zentryx-desktop-ui
       - feat/zentryx-modern-desktop-ui
+      - feat/zentryx-pyside6-ui
   pull_request:
     branches:
       - main
       - feat/zentryx-desktop-ui
+      - feat/zentryx-modern-desktop-ui
 
 jobs:
   tests:
@@ -31,6 +33,12 @@ jobs:
           python-version: "3.11"
       - name: Install test dependency
         run: python -m pip install --upgrade pip pyyaml
+      - name: Install desktop UI dependency
+        run: python -m pip install -r requirements-ui.txt
+      - name: Smoke-test PySide6 desktop UI
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -c "from PySide6.QtWidgets import QApplication; from scripts.zentryx_qt_gui import ZentryxWindow, apply_theme; app = QApplication([]); apply_theme(app); window = ZentryxWindow(); window.close()"
       - name: Compile Python files
         env:
           PYTHONPATH: src
