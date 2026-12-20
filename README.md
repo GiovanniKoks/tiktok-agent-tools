@@ -23,9 +23,9 @@ To jest docelowy kierunek produktu, a nie deklaracja, że wszystkie kroki są ju
 
 Smart Zoom ma rozwiązać problem poziomych nagrań przerabianych na pionowe 9:16. Zamiast trzymać kadr na środku, system ma utrzymywać ważny obiekt w polu widzenia, płynnie przesuwać kadr i przybliżać obraz, kiedy ma to sens.
 
-W repozytorium istnieje już **planner Smart Zoom**: przyjmuje punkty zainteresowania z pozycją, czasem, pewnością detekcji i ważnością, a następnie wylicza stabilne okna kadru z limitem zoomu i wygładzaniem ruchu. Jest też opcjonalny moduł wykrywania twarzy YuNet/OpenCV, który potrafi wskazać twarz na pojedynczej klatce i zaplanować statyczny pionowy crop.
+W repozytorium istnieje już **planner Smart Zoom**: przyjmuje punkty zainteresowania z pozycją, czasem, pewnością detekcji i ważnością, a następnie wylicza stabilne okna kadru z limitem zoomu i wygładzaniem ruchu. Jest też opcjonalny moduł śledzenia twarzy YuNet/OpenCV w całym filmie i animowanego cropu w rendererze FFmpeg. Downloader pobiera przypięty model i weryfikuje SHA-256.
 
-**Ważne: Smart Zoom nie jest jeszcze kompletnym, automatycznym śledzeniem ani częścią końcowego renderowania FFmpeg.** Sam planner nie wykrywa obiektów. Nie rozpoznaje jeszcze samodzielnie celownika, przeciwników, minimapy ani ważnych zdarzeń w gameplayu. Do tego potrzebny jest detektor/tracker, a następnie integracja animowanego kadru z rendererem. Szczegóły: [docs/SMART_ZOOM.md](docs/SMART_ZOOM.md) i [docs/ETAP4_FACE_FRAMING.md](docs/ETAP4_FACE_FRAMING.md).
+**Smart Zoom ma już opcjonalną integrację face tracking z rendererem FFmpeg.** YuNet wykrywa twarz, Lucas–Kanade śledzi jej pozycję między detekcjami, a renderer płynnie przesuwa pionowy kadr. Zoom pozostaje stały w obrębie klipu; nie jest to rozpoznawanie aktywnego mówcy ani detekcja obiektów gameplayowych. Szczegóły: [docs/SMART_ZOOM.md](docs/SMART_ZOOM.md) i [docs/ETAP4_FACE_FRAMING.md](docs/ETAP4_FACE_FRAMING.md).
 
 ## Czym ZENTRYX nie jest (jeszcze)
 
@@ -60,10 +60,10 @@ Decyzja i plan integracji Open Clipper, PySceneDetect oraz ocena Cutroom/ClippyM
 Renderer FFmpeg generuje klipy 9:16, obsługuje trim i opcjonalne napisy SRT/ASS. Dostępne jest też opcjonalne wykrywanie granic scen. Szczegóły: [docs/ETAP3_RENDER_WINDOWS.md](docs/ETAP3_RENDER_WINDOWS.md). Zintegrowane uruchomienie renderera po transkrypcji i Clip Finder opisano w [docs/ZENTRYX_PIPELINE_WINDOWS.md](docs/ZENTRYX_PIPELINE_WINDOWS.md).
 
 ## Etap 4
-Dodano opcjonalne wykrywanie twarzy YuNet/OpenCV i planowanie kadru 9:16 wokół twarzy. Nie jest to jeszcze śledzenie aktywnego mówcy ani płynny crop w całym filmie. Szczegóły: [docs/ETAP4_FACE_FRAMING.md](docs/ETAP4_FACE_FRAMING.md).
+Dodano opcjonalne śledzenie twarzy YuNet + Lucas–Kanade optical flow oraz płynne przesuwanie kadru 9:16 w FFmpeg. Poziom zoomu jest stały w obrębie klipu. Nie jest to śledzenie aktywnego mówcy. Model można pobrać i zweryfikować poleceniem `python scripts/download_face_model.py`. Szczegóły: [docs/ETAP4_FACE_FRAMING.md](docs/ETAP4_FACE_FRAMING.md).
 
 ## Smart Zoom (planowanie kadru)
-Moduł `render.zoom` planuje stabilne okna kadru 9:16 na podstawie punktów zainteresowania ze znacznikami czasu, z kontrolowanym przybliżeniem i wygładzaniem ruchu. To warstwa planowania — nie wykrywa jeszcze samodzielnie obiektów w gameplayu i nie jest jeszcze podłączona do renderera FFmpeg. Szczegóły: [docs/SMART_ZOOM.md](docs/SMART_ZOOM.md).
+Moduł `render.zoom` planuje stabilne okna kadru 9:16 na podstawie punktów zainteresowania ze znacznikami czasu, z kontrolowanym przybliżeniem i wygładzaniem ruchu. W pipeline jest już podłączony do opcjonalnego trackera twarzy i renderera FFmpeg. Automatyczne wykrywanie celownika, przeciwników i zdarzeń gameplayowych pozostaje poza zakresem obecnego trackera. Szczegóły: [docs/SMART_ZOOM.md](docs/SMART_ZOOM.md).
 
 ## Struktura (plan)
 ```text
@@ -110,6 +110,12 @@ Moduł `render.zoom` planuje stabilne okna kadru 9:16 na podstawie punktów zain
    ```powershell
    ffmpeg -version
    ```
+
+## Aplikacja desktopowa Windows (nowość)
+
+Możesz uruchomić ZENTRYX w prostym oknie zamiast wpisywać komendy ręcznie. Po instalacji Python 3.11+ i FFmpeg kliknij dwukrotnie `ZENTRYX_START.bat`, wybierz film i ustaw liczbę oraz długość klipów. Szczegóły: [docs/ZENTRYX_DESKTOP.md](docs/ZENTRYX_DESKTOP.md).
+
+**Opcjonalne inteligentne kadrowanie:** zainstaluj `python -m pip install -r requirements-face.txt`, pobierz model YuNet ONNX z OpenCV Zoo i wskaż go w polu „Model twarzy”. ZENTRYX śledzi wtedy twarz i przesuwa pionowy kadr za osobą. Bez modelu działa standardowe kadrowanie centralne. Instrukcja: [docs/ETAP4_FACE_FRAMING.md](docs/ETAP4_FACE_FRAMING.md).
 
 ## Szybki start (Windows / PowerShell / CMD)
 > Etap 1 wymaga zależności z `requirements.txt`.

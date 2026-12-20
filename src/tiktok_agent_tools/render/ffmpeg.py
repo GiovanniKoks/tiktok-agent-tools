@@ -17,10 +17,15 @@ def _filter_path(path: Path) -> str:
     return value
 
 
-def build_video_filter(width: int = 1080, height: int = 1920, subtitles: Path | None = None) -> str:
+def build_video_filter(width: int = 1080, height: int = 1920, subtitles: Path | None = None, crop_filter: str | None = None) -> str:
     if width <= 0 or height <= 0 or width % 2 or height % 2:
         raise ValueError("Output dimensions must be positive even numbers.")
-    filters = [f"scale={width}:{height}:flags=lanczos:force_original_aspect_ratio=increase", f"crop={width}:{height}", "setsar=1"]
+    if crop_filter is not None:
+        if not crop_filter.startswith("crop="):
+            raise ValueError("crop_filter must be a complete FFmpeg crop filter.")
+        filters = [crop_filter, f"scale={width}:{height}:flags=lanczos", "setsar=1"]
+    else:
+        filters = [f"scale={width}:{height}:flags=lanczos:force_original_aspect_ratio=increase", f"crop={width}:{height}", "setsar=1"]
     if subtitles is not None:
         if not subtitles.is_file():
             raise FileNotFoundError(f"Subtitle file not found: {subtitles}")
@@ -42,6 +47,7 @@ def render_clip(
     crf: int = 18,
     overwrite: bool = False,
     ffmpeg: str = "ffmpeg",
+    crop_filter: str | None = None,
 ) -> Path:
     source = Path(input_path)
     target = Path(output_path)
@@ -63,7 +69,7 @@ def render_clip(
         raise FileExistsError(f"Output already exists: {target}. Set overwrite=True to replace it.")
     target.parent.mkdir(parents=True, exist_ok=True)
     subtitle_path = Path(subtitles) if subtitles is not None else None
-    video_filter = build_video_filter(width, height, subtitle_path)
+    video_filter = build_video_filter(width, height, subtitle_path, crop_filter=crop_filter)
     command = [
         ffmpeg, "-hide_banner", "-loglevel", "error", "-y" if overwrite else "-n",
         "-ss", f"{start_value:.3f}", "-i", str(source), "-t", f"{end_value - start_value:.3f}",

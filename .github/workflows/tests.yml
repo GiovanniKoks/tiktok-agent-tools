@@ -9,9 +9,11 @@ on:
       - feat/etap-5-clip-quality-check
       - ci/windows-python-tests
       - feat/clip-metadata-part-suggestions
+      - feat/zentryx-desktop-ui
   pull_request:
     branches:
       - main
+      - feat/zentryx-desktop-ui
 
 jobs:
   tests:
