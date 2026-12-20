@@ -11,10 +11,12 @@ on:
       - feat/clip-metadata-part-suggestions
       - feat/zentryx-desktop-ui
       - feat/zentryx-scene-intelligence
+      - feat/zentryx-universal-scene-intelligence
   pull_request:
     branches:
       - main
       - feat/zentryx-desktop-ui
+      - feat/zentryx-universal-scene-intelligence
 
 jobs:
   tests:
