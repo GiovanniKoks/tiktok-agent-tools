@@ -6,6 +6,7 @@ from pathlib import Path
 from tiktok_agent_tools.clip_finder.finder import ClipFinder
 from tiktok_agent_tools.clip_finder.io import load_scene_evidence
 from tiktok_agent_tools.clip_finder.models import FinderSettings
+from tiktok_agent_tools.clip_finder.scene_intelligence import SceneEvidence
 from tiktok_agent_tools.transcribe.whisper import Segment
 
 
@@ -13,7 +14,7 @@ class SceneEvidencePipelineTests(unittest.TestCase):
     def test_visual_event_can_be_selected_without_any_transcript(self):
         finder = ClipFinder(FinderSettings(min_seconds=3, max_seconds=20, top_k=3))
         clips = finder.find([], scene_evidence=[
-            __import__("tiktok_agent_tools.clip_finder.scene_intelligence", fromlist=["SceneEvidence"]).SceneEvidence(
+            SceneEvidence(
                 12, 21, "gift_opening", .96, "local_vision",
                 "A person opens a wrapped gift and reveals an object", "visual",
                 (.15, .2, .7, .7),
@@ -30,7 +31,7 @@ class SceneEvidencePipelineTests(unittest.TestCase):
         clips = finder.find(
             [Segment(1, 8, "I have been trying this challenge for three days and finally won.")],
             scene_evidence=[
-                __import__("tiktok_agent_tools.clip_finder.scene_intelligence", fromlist=["SceneEvidence"]).SceneEvidence(
+                SceneEvidence(
                     30, 40, "gameplay_clutch", .99, "local_vision",
                     "Last-second win in gameplay", "visual",
                 )
