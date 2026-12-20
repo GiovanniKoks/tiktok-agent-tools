@@ -23,6 +23,9 @@ echo Instalowanie zaleznosci podstawowych...
 if errorlevel 1 goto :error
 ".venv\Scripts\python.exe" -m pip install -r requirements.txt
 if errorlevel 1 goto :error
+echo Instalowanie interfejsu PySide6...
+".venv\Scripts\python.exe" -m pip install -r requirements-ui.txt
+if errorlevel 1 goto :error
 ffmpeg -version >nul 2>nul
 if errorlevel 1 (
   echo FFmpeg nie zostal znaleziony. Zainstaluj FFmpeg i dodaj folder bin do PATH.
@@ -38,7 +41,7 @@ echo Pobieranie i weryfikacja modelu YuNet...
 ".venv\Scripts\python.exe" scripts\download_face_model.py
 if errorlevel 1 goto :error
 :launch
-".venv\Scripts\python.exe" scripts\zentryx_gui.py
+".venv\Scripts\python.exe" scripts\zentryx_qt_gui.py
 if errorlevel 1 goto :error
 exit /b 0
 :error
