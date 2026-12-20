@@ -7,7 +7,7 @@ from pathlib import Path
 from ..config import ConfigError, load_config
 from ..console import configure_console_encoding
 from .finder import ClipFinder
-from .io import ClipFinderInputError, candidates_to_json, load_audio_signals, load_transcript, write_json
+from .io import ClipFinderInputError, candidates_to_json, load_audio_signals, load_scene_evidence, load_transcript, write_json
 from .models import FinderSettings
 
 
@@ -21,6 +21,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     p.add_argument("--transcript", required=True, help="Plik JSON z transkrypcją z Etapu 1.")
     p.add_argument("--audio-signals", help="Opcjonalny JSON z ciszą i głośnością.")
+    p.add_argument("--scene-evidence", help="JSON z lokalnie wykrytymi wydarzeniami obrazu/dźwięku; może działać bez transkrypcji.")
     p.add_argument("--output", default="output/clip_finder/candidates.json", help="Gdzie zapisać wyniki JSON.")
     p.add_argument("--config", help="Opcjonalny config.yaml z ustawieniami highlights.")
     p.add_argument("--min-seconds", type=float, help="Minimalna długość klipu (domyślnie 15).")
@@ -64,13 +65,16 @@ def main(argv: list[str] | None = None) -> int:
         if args.language:
             language = args.language.strip() or language
         audio = load_audio_signals(args.audio_signals)
-        candidates = ClipFinder(settings=settings).find(segments, language=language, audio_signals=audio)
+        scene_evidence = load_scene_evidence(args.scene_evidence)
+        candidates = ClipFinder(settings=settings).find(
+            segments, language=language, audio_signals=audio, scene_evidence=scene_evidence
+        )
         payload = candidates_to_json(
             candidates,
             language=language,
             settings=settings,
             source_file=source_file,
-            audio_signals_used=audio.available,
+            audio_signals_used=audio.available or any(item.category == "audio" for item in scene_evidence),
         )
         output = write_json(args.output, payload)
     except (ClipFinderInputError, ConfigError, OSError, ValueError) as e:
@@ -78,6 +82,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     print(f"Language: {language}")
+    print(f"Scene evidence: {len(scene_evidence)}")
     print(f"Candidates: {len(candidates)}")
     for item in candidates:
         print(f"  {item.start:6.1f}-{item.end:6.1f}s  {item.score:4.1f}  {item.category:11s}  {item.hook[:70]}")
