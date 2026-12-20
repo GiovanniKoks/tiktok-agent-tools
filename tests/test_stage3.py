@@ -88,8 +88,10 @@ class RenderTests(unittest.TestCase):
             def fake_run(command, **kwargs):
                 Path(command[-1]).write_bytes(b"rendered")
 
-            with patch("tiktok_agent_tools.render.ffmpeg.shutil.which", return_value="ffmpeg"), \\
-                 patch("tiktok_agent_tools.render.ffmpeg.subprocess.run", side_effect=fake_run) as run:
+            with (
+                patch("tiktok_agent_tools.render.ffmpeg.shutil.which", return_value="ffmpeg"),
+                patch("tiktok_agent_tools.render.ffmpeg.subprocess.run", side_effect=fake_run) as run,
+            ):
                 render_clip(source, output, 0, 5)
 
             command = run.call_args.args[0]
