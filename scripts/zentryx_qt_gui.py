@@ -72,6 +72,7 @@ class ZentryxWindow(QMainWindow):
         self._was_stopped = False
         self.process.setWorkingDirectory(str(ROOT))
         self.process.readyReadStandardOutput.connect(self._read_output)
+        self.process.readyReadStandardError.connect(self._read_error)
         self.process.finished.connect(self._process_finished)
         self.process.errorOccurred.connect(self._process_error)
         self._build_ui()
@@ -380,6 +381,7 @@ class ZentryxWindow(QMainWindow):
 
         env = os.environ.copy()
         env["PYTHONPATH"] = str(ROOT / "src") + os.pathsep + env.get("PYTHONPATH", "")
+        env["PYTHONUNBUFFERED"] = "1"
         self.process.setProgram(sys.executable)
         self.process.setArguments(cmd[1:])
         self.process.setProcessEnvironment(self._qt_environment(env))
@@ -403,8 +405,14 @@ class ZentryxWindow(QMainWindow):
         if data:
             self._append(data)
 
+    def _read_error(self):
+        data = bytes(self.process.readAllStandardError()).decode("utf-8", errors="replace")
+        if data:
+            self._append("[ERROR] " + data)
+
     def _process_finished(self, code, _status):
         self._read_output()
+        self._read_error()
         self._set_running(False)
         if code == 0:
             self.status_text.setText("Gotowe — pipeline zakończył się poprawnie.")
