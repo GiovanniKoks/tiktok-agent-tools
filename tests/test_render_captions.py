@@ -7,6 +7,11 @@ from tiktok_agent_tools.render.captions import transcription_json_to_ass, word_s
 
 
 class WordCaptionTests(unittest.TestCase):
+    def test_default_caption_style_uses_larger_font_and_higher_safe_margin(self):
+        ass = word_segments_to_ass([])
+        self.assertIn("Style: Default,Arial,72,", ass)
+        self.assertIn(",70,70,560,1", ass)
+
     def test_word_karaoke_preserves_pauses_and_clip_relative_offsets(self):
         ass = word_segments_to_ass(
             [{
