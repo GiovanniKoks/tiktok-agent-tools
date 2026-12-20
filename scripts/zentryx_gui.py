@@ -225,7 +225,7 @@ class ZentryxApp:
         self.log = tk.Text(log_card, height=8, wrap="word", state="disabled",
                            bg="#0A1222", fg="#B9C9E3", insertbackground=COLORS["text"],
                            relief="flat", borderwidth=0, padx=14, pady=12,
-                           font=("Cascadia Mono", 9), selectbackground="#394A70")
+                           font=("Consolas", 9), selectbackground="#394A70")
         self.log.pack(fill="both", expand=True, padx=10, pady=(0, 10))
         self._append("ZENTRYX Studio gotowy. Wybierz materiał źródłowy, aby rozpocząć.\n")
 
@@ -261,7 +261,7 @@ class ZentryxApp:
         ttk.Button(row, text="PRZEGLĄDAJ", style="Secondary.TButton",
                    command=callback).pack(side="right")
         ttk.Label(parent, text=placeholder, style="CardMuted.TLabel").pack(
-            anchor="w", padx=18, pady=( -5, 10)
+            anchor="w", padx=18, pady=(0, 10)
         )
 
     def _append(self, value: str):
