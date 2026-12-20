@@ -2,27 +2,38 @@
 
 ## Interfejs
 
-Aplikacja ma ciemny, nowoczesny układ typu studio: boczny pasek pokazuje etapy pipeline'u, a główny obszar grupuje wybór materiału, ustawienia klipów, kadrowanie i dziennik pracy. Kolory i style są zbudowane na standardowym Tkinter/ttk (motyw `clam`), bez dodatkowych pakietów UI.
+Aplikacja desktopowa korzysta z PySide6 (Qt Widgets) i ma nowoczesny, ciemny układ typu studio: boczny pasek etapów, zaokrąglone karty, czytelne ustawienia, animowane stany przycisków, status pracy i konsolę na żywo. Interfejs używa lokalnego Qt; nie wymaga usług chmurowych.
 
-Interfejs zachowuje lokalne przetwarzanie i dotychczasowe funkcje. Zmiana wyglądu nie zmienia argumentów pipeline'u ani formatu plików wynikowych. Status pracy, postęp, komunikaty i log pozostają widoczne w głównym oknie.
+Warstwa GUI uruchamia istniejący pipeline jako osobny proces. Nie zmienia logiki analizy, argumentów pipeline'u ani formatu plików wynikowych. Logi procesu są przekazywane do konsoli w oknie, a użytkownik może zatrzymać analizę lub otworzyć folder wynikowy.
 
 ## Uruchomienie
 
 1. Zainstaluj Python 3.11+ oraz FFmpeg i dodaj FFmpeg do PATH.
 2. Pobierz i rozpakuj repozytorium.
 3. Kliknij dwukrotnie `ZENTRYX_START.bat`.
-4. Launcher utworzy środowisko .venv i zainstaluje podstawowe zależności.
+4. Launcher utworzy środowisko `.venv`, zainstaluje zależności pipeline'u i PySide6.
 5. Odpowiedz **Y**, aby opcjonalnie zainstalować OpenCV i pobrać zweryfikowany model YuNet, albo **N**, aby używać centralnego kadru.
 6. W oknie wybierz film, ustaw liczbę i długość klipów, po czym kliknij **URUCHOM ANALIZĘ**.
 
+Możesz też uruchomić GUI ręcznie po instalacji zależności:
+
+```powershell
+.venv\Scripts\python.exe scripts\zentryx_qt_gui.py
+```
+
 GUI automatycznie wybierze model z `models/face_detection_yunet_2023mar.onnx`, jeśli został pobrany. Możesz też wskazać inny plik ONNX w polu modelu twarzy.
 
-GUI uruchamia pipeline: transkrypcję, wybór fragmentów, render 9:16 i techniczne QA. Log procesu jest widoczny w oknie, a pliki trafiają do wskazanego folderu.
+## Zależności
+
+- `requirements.txt` zawiera zależności silnika pipeline'u.
+- `requirements-ui.txt` zawiera PySide6 dla aplikacji desktopowej.
+- FFmpeg jest osobnym programem systemowym i musi być dostępny w PATH.
+- `requirements-face.txt` zawiera opcjonalne OpenCV dla śledzenia twarzy.
 
 ## Uwagi
 
 - Pierwsza transkrypcja może potrwać dłużej; faster-whisper pobiera model przy pierwszym użyciu.
 - Pobranie YuNet wymaga połączenia z internetem. Plik jest sprawdzany przez SHA-256.
 - GUI działa lokalnie — pliki wideo nie są wysyłane do zewnętrznego serwisu.
-- Interfejs korzysta wyłącznie ze standardowych bibliotek Pythona; nie dodano zależności UI.
+- PySide6 zwiększa rozmiar instalacji desktopowej, ale nie zmienia wymagań obliczeniowych samego pipeline'u.
 - To desktopowy interfejs do pipeline, nie autonomiczny agent chmurowy.
